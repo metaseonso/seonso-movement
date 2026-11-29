@@ -1,0 +1,1397 @@
+<title>Natal Crystal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-screen instrument. 3D sky fills the stage; a slim control column rides beside it (stacks below on phones). Single night-sky look. */
+:root {
+  --night: #070814;
+  --panel: #0e1124;
+  --line: #262b4a;
+  --text: #e6e7f5;
+  --muted: #9195b8;
+  --node: #ffd36b;
+  --accent: #8fa2ff;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--night); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5; margin: 0; }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+#scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.stage-head { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); pointer-events: none; display: flex; flex-direction: column; gap: 2px; }
+.stage-head h1 { font-family: var(--display); font-size: 1.5rem; font-weight: 600; margin: 0; letter-spacing: 0.01em; }
+.stage-head p { margin: 0; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); letter-spacing: 0.04em; }
+.stage-head .proc-now { font-family: var(--body); font-size: 0.82rem; color: #e9dcc0; letter-spacing: 0; max-width: 46ch; margin-top: 6px; }
+.stage-head h1, .stage-head p { text-shadow: 0 0 3px rgba(7, 8, 20, 0.95), 0 1px 10px rgba(7, 8, 20, 0.9); }
+.stage-head .proc-act { display: block; font-family: var(--mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 3px; text-shadow: 0 0 3px rgba(7, 8, 20, 0.95), 0 0 12px currentColor; }
+.stage-head .proc-act b { font-weight: 500; color: #e9dcc0; text-shadow: 0 0 3px rgba(7, 8, 20, 0.95), 0 1px 10px rgba(7, 8, 20, 0.9); }
+.hint { position: absolute; bottom: 12px; left: max(16px, env(safe-area-inset-left, 0px)); font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+#tip { position: absolute; pointer-events: none; background: rgba(14,17,36,0.94); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; max-width: 280px; font-size: 0.8rem; line-height: 1.45; z-index: 5; }
+#tip b { font-family: var(--display); font-size: 0.92rem; font-weight: 600; display: block; margin-bottom: 2px; }
+.panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding-block: 18px 24px; padding-left: 18px; padding-right: max(18px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 10px; }
+.row label { flex: 1; min-width: 0; }
+input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.val { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 8px 6px; font-size: 0.78rem; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: #1d2046; color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.84rem; }
+input[type="checkbox"] { accent-color: var(--accent); }
+button { font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#info { background: #0a0d1d; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 0.84rem; }
+#info b { font-family: var(--display); font-size: 1rem; font-weight: 600; display: block; margin-bottom: 4px; }
+#info .dim { color: var(--muted); }
+.note { font-size: 0.75rem; color: var(--muted); margin: 0; }
+.sw { width: 18px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.presets button { padding: 6px 4px; font-size: 0.8rem; }
+.presets button.on { border-color: var(--accent); background: #161a33; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pair button { padding: 6px 4px; font-size: 0.8rem; }
+/* extras: two switches in their own card, off by default */
+.extras { display: flex; flex-direction: column; border: 1px solid #332e66; border-radius: 10px; background: linear-gradient(180deg, #17153d, #110f2e); overflow: hidden; }
+.xt { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; transition: background 0.2s; }
+.xt + .xt { border-top: 1px solid #2a2654; }
+.xt:hover { background: #1d1a48; }
+.xt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.xt b { font-weight: 600; font-size: 0.84rem; transition: color 0.2s; }
+.xt small { color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
+.xt.on b { color: #d9ccff; }
+.xt input { position: absolute; opacity: 0; pointer-events: none; }
+.sw2 { flex: none; position: relative; width: 38px; height: 22px; border-radius: 999px; background: #262947; border: 1px solid #3b3f68; transition: background 0.2s, border-color 0.2s; }
+.sw2::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #8f93b8; transition: transform 0.22s ease, background 0.2s; }
+.xt input:checked + .sw2 { background: #6f4dff; border-color: #a58cff; box-shadow: 0 0 10px rgba(130, 100, 255, 0.45); }
+.xt input:checked + .sw2::after { transform: translateX(16px); background: #fff; }
+.xt input:focus-visible + .sw2 { outline: 2px solid var(--accent); outline-offset: 2px; }
+body.no-sid .sid-part, body.no-cons .stars-part { display: none; }
+/* accordion sections and drawers: same open/close mechanics at both levels */
+.acc { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.sec { border-bottom: 1px solid var(--line); }
+.sec-h { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 0; padding: 13px 2px; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: left; }
+.sec-h:hover, .sec.open > .sec-h { color: var(--text); }
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.ico .f { fill: currentColor; stroke: none; }
+.ico .k { fill: var(--panel); }
+.ico .ring { stroke-opacity: 0.3; }
+.sec-h .ico { color: var(--accent); width: 17px; height: 17px; }
+.sec.open > .sec-h .ico { color: #c9d1ff; }
+.item-h .ico { width: 15px; height: 15px; }
+.item.open .ico .k { fill: #121630; }
+.zg { font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif; width: 1.1em; text-align: center; color: #c9cdf0; }
+.item-h.geo { grid-template-columns: 10.4em minmax(0, 1fr) auto; }
+.sec-h > .chev:last-child { margin-left: auto; }
+.sec-h .n + .chev { margin-left: 4px; }
+.sec-h .n { margin-left: auto; font-variant-numeric: tabular-nums; }
+.chev { flex: none; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.28s ease; margin: 0 4px; }
+.open > .sec-h .chev, .open > .item-h .chev { transform: translateY(1px) rotate(-135deg); }
+.drawer { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.25s ease; }
+.open > .drawer { grid-template-rows: 1fr; opacity: 1; }
+.drawer > .in { overflow: hidden; min-height: 0; }
+.sec-b { display: flex; flex-direction: column; gap: 2px; padding-bottom: 14px; }
+.sec-b > .note { padding: 0 6px 8px; }
+.item { border-radius: 6px; transition: background 0.2s; }
+.item.open { background: #121630; }
+.item-h { width: 100%; display: grid; grid-template-columns: 7.4em minmax(0, 1fr) auto; gap: 8px; align-items: center; border: 0; border-radius: 6px; padding: 6px; text-align: left; font-size: 0.8rem; color: var(--text); }
+.item-h.two { grid-template-columns: minmax(0, 1fr) auto auto; }
+.item-h:hover { background: #161a33; }
+.item-h .nm { font-weight: 600; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.item-h .where { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item-h .chev { color: var(--muted); width: 6px; height: 6px; }
+.item.nn .nm { color: var(--node); }
+.act { padding: 12px 6px 4px; }
+.act div { display: flex; align-items: baseline; gap: 8px; font-family: var(--display); font-size: 0.9rem; font-weight: 600; }
+.act p { margin: 2px 0 0; font-size: 0.76rem; color: #c3c6e4; }
+.act span { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: inherit; opacity: 0.85; font-weight: 500; }
+.body { display: flex; flex-direction: column; gap: 9px; padding: 2px 10px 14px; font-size: 0.8rem; line-height: 1.5; }
+.body p { margin: 0; }
+.body .lead { font-size: 0.88rem; line-height: 1.6; color: #f1f2ff; }
+.body .meta { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.02em; color: var(--muted); }
+.body .check { font-size: 0.74rem; color: #9fd9c2; }
+#info .hint-line { display: block; margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
+.tag { display: block; font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.mem { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { padding: 3px 7px; font-size: 0.74rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+.xtra { border-left: 2px solid #c7b8ff; padding-left: 8px; }
+.nasa { border-left: 2px solid #4fe0a0; padding-left: 8px; }
+.nasa.calc { border-left-color: #5a5f8a; }
+.key { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px 8px; align-items: baseline; }
+.key .ico { transform: translateY(3px); }
+.jpl { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.jpl th, .jpl td { text-align: right; padding: 2px 4px; border-bottom: 1px solid #1c2040; }
+.jpl th:first-child, .jpl td:first-child { text-align: left; }
+.jpl th { color: var(--muted); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .drawer, .chev, .item, .xt, .sw2, .sw2::after { transition: none; } }
+@media (max-width: 760px) {
+  .hint { display: none; }
+  .app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height: auto; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #tip { display: none; }
+}
+</style>
+
+<div class="app">
+  <div class="stage">
+    <canvas id="scene" aria-label="Interactive 3D natal chart. Drag to rotate, scroll or pinch to zoom, hover or tap a part to see what it is."></canvas>
+    <div class="stage-head">
+      <h1>Natal Crystal</h1>
+      <p id="birthline"></p>
+      <p id="procNow" class="proc-now"></p>
+    </div>
+    <div class="hint">Drag to turn the sky · scroll to zoom · tap anything to read about it</div>
+    <div id="tip" hidden></div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div id="info"></div>
+
+    <div class="group">
+      <div class="presets" id="presets"><button type="button" data-preset="chart">Chart</button><button type="button" data-preset="sky">Sky</button><button type="button" data-preset="dragon">Dragon</button><button type="button" data-preset="all">Everything</button></div>
+      <button type="button" id="resetView">Reset view</button>
+    </div>
+
+    <div class="group">
+      <div class="label">Extras</div>
+      <div class="extras">
+        <label class="xt" id="pSid"><span class="xt-t"><b>Sidereal signs</b><small>The zodiac fixed to the stars</small></span><input type="checkbox" id="tSid" role="switch"><span class="sw2" aria-hidden="true"></span></label>
+        <label class="xt" id="pCons"><span class="xt-t"><b>Real constellations</b><small>The actual stars behind each planet</small></span><input type="checkbox" id="tCons" role="switch"><span class="sw2" aria-hidden="true"></span></label>
+      </div>
+    </div>
+
+    <div class="acc">
+      <section class="sec open">
+        <button class="sec-h" type="button" aria-expanded="true"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4"/><ellipse cx="8" cy="8" rx="7.2" ry="2.4" transform="rotate(-20 8 8)"/></svg>Planets &amp; points<span class="n" id="nPlanets"></span><i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b" id="listPlanets"></div></div></div>
+      </section>
+      <section class="sec">
+        <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 13.5 12.5H2.5Z"/><circle cx="8" cy="2.5" r="1.3" class="f"/><circle cx="13.5" cy="12.5" r="1.3" class="f"/><circle cx="2.5" cy="12.5" r="1.3" class="f"/></svg>Geometry<span class="n" id="nGeo"></span><i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b" id="listGeo"><p class="note">When three or more planets are linked by aspects they form a shape, and the shape tells you how those parts of life work together. Open one to light it up in the sky.</p></div></div></div>
+      </section>
+      <section class="sec">
+        <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="12.5" r="1.8"/><circle cx="12.5" cy="3.5" r="1.8"/><path d="M4.8 11.2 11.2 4.8"/></svg>Aspects<span class="n" id="nAsp"></span><i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b" id="listAsp"><p class="note">Aspects are the angles between planets. When two planets are linked this way, the parts of life they stand for start working on each other. The strongest are at the top.</p></div></div></div>
+      </section>
+      <section class="sec">
+        <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="3.4"/><path d="M8 1.5v3.1M8 11.4v3.1M1.5 8h3.1M11.4 8h3.1M3.4 3.4l2.2 2.2M10.4 10.4l2.2 2.2M12.6 3.4l-2.2 2.2M5.6 10.4l-2.2 2.2"/></svg>Signs · the procession<span class="n">12</span><i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b" id="listSigns"><p class="note">The year told from Aries to Pisces in four acts, one for each season. Open a sign to turn toward it and see which of {{your}} planets sit there.</p></div></div></div>
+      </section>
+      <section class="sec">
+        <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/><circle cx="10" cy="4" r="1.7" class="k"/><circle cx="5" cy="8" r="1.7" class="k"/><circle cx="11" cy="12" r="1.7" class="k"/></svg>Settings<i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b">
+          <div class="group">
+            <div class="row"><label for="extrude">Flat chart → crystal</label><span class="val" id="extrudeVal">100%</span></div>
+            <input type="range" id="extrude" min="0" max="100" value="0">
+            <div class="row"><label for="height">Height above or below the Sun's path</label><span class="val" id="heightVal">×1</span></div>
+            <input type="range" id="height" min="1" max="6" step="0.5" value="1">
+            <div class="row"><label for="orb">Show looser aspects</label><span class="val" id="orbVal">3°</span></div>
+            <input type="range" id="orb" min="0.5" max="8" step="0.5" value="3">
+            <p class="note">In the crystal, each planet sits at its real distance from Earth, and at its real height above or below the path of the Sun.</p>
+          </div>
+          <div class="group">
+            <div class="label">Dragon</div>
+            <div class="seg" id="dragonSize" role="radiogroup" aria-label="Dragon size"><button type="button" data-fit="0" role="radio">Big, under the chart</button><button type="button" data-fit="1" role="radio">Small, inside the chart</button></div>
+          </div>
+          <div class="group">
+            <div class="label">Layers</div>
+            <div class="toggles">
+              <label><input type="checkbox" id="tAspects" checked> Aspects</label>
+              <label><input type="checkbox" id="tFacets" checked> T-square shading</label>
+              <label><input type="checkbox" id="tHouses" checked> House cusps</label>
+              <label><input type="checkbox" id="tSigns" checked> Tropical signs</label>
+              <label><input type="checkbox" id="tSerpent" checked> Ouroboros</label>
+              <label><input type="checkbox" id="tDragon" checked> Dragon</label>
+              <label><input type="checkbox" id="tGlow" checked> Constellation glow</label>
+              <label><input type="checkbox" id="tLabels" checked> Labels</label>
+              <label><input type="checkbox" id="tRotate"> Slow spin</label>
+            </div>
+          </div>
+        </div></div></div>
+      </section>
+      <section class="sec">
+        <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.3v4.2"/><circle cx="8" cy="4.9" r="1.3" class="f"/></svg>About the data<i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b body" id="about"></div></div></div>
+      </section>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/ConvexHull.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/ConvexGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+const DATA = __DATA__;
+const READING = __READING__;
+let DRAGON_FIT = __DFIT__; // false: the dragon flies under the chart; true: it is shrunk to fit inside the wheel (switchable in Settings)
+const EARTH_DAY = "__EDAY__", EARTH_NIGHT = "__ENIGHT__";
+const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__DDUST__", DRAGON_HX = __DHX__, DRAGON_TX = __DTX__; // traced dragon: head and tail tip along the spine
+(function () {
+  const SIGNS = DATA.signs;
+  const GLYPH = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇", Chiron: "⚷", "North Node": "☊", Lilith: "⚸", Ascendant: "AC", Midheaven: "MC" };
+  const COLOR = { Sun: 0xffc861, Moon: 0xdfe3ff, Mercury: 0xb8f0ff, Venus: 0xff9fd2, Mars: 0xff6a5a, Jupiter: 0xffb07a, Saturn: 0xd8c48a, Uranus: 0x7ff0e6, Neptune: 0x6f9bff, Pluto: 0xc08cff, Chiron: 0x9be38a, Lilith: 0xb0a4c8, Ascendant: 0xffffff, Midheaven: 0xffffff };
+  const ASPECT = { conjunction: [0xffd36b, "0°"], opposition: [0xff5fa8, "180°"], square: [0xff5b5b, "90°"], trine: [0x4fe0a0, "120°"], sextile: [0x5fb2ff, "60°"], quincunx: [0x9a9cc0, "150°"] };
+  const ELEMENT_COL = [0xff8a5c, 0xc9a86a, 0x8fa2ff, 0x58c6d8];
+  // The procession. `line` is the story, one sentence per sign in the same shape (Seonso's narrative, refined and locked). `trad` gathers what the traditions add:
+  // the figure and its Babylonian name, the season's festival, and the guardian god Manilius assigns (Astronomica 2.439-447).
+  const STORY = [
+    {"line": "The first fire is lit, and the year begins.", "season": "Spring equinox", "act": "Spring", "figure": "the Ram", "trad": "Babylon called these stars the Hired Man, the worker taken on at the new year, and the new year was kept here: Akitu in Babylon, Nowruz in Persia, Lady Day in England. The ram is the one that leads the flock out first. Manilius gives it to Minerva, goddess of spinning its wool."},
+    {"line": "The earth gathers around the fire, and it becomes a hearth.", "season": "Mid-spring", "act": "Spring", "figure": "the Bull", "trad": "On Beltane, 1 May, every hearth was put out and lit again from the communal fire. The bull is the ox of the plough, the animal of people who settle on the land, and Babylon called it the Bull of Heaven, the bull of Ishtar, goddess of the planet Venus. Manilius gives it to Venus as well."},
+    {"line": "People gather around the hearth, and a community forms.", "season": "Late spring", "act": "Spring", "figure": "the Twins", "trad": "Babylon's Great Twins guarded the door, and the Greek twins Castor and Pollux would not be parted. In Athens the Thargelia honored the twins Apollo and Artemis. Manilius gives the Twins to Apollo."},
+    {"line": "The well is found, and safe water makes a home.", "season": "Summer solstice", "act": "Summer", "figure": "the Crab", "trad": "At midsummer people visited holy wells on St John's Eve. The crab carries its home on its back and lives where the water meets the land. Manilius gives it to Mercury, who watches the threshold of the house while Vesta keeps its hearth across the wheel at Capricorn."},
+    {"line": "The sun reaches its height, and the king is crowned.", "season": "High summer", "act": "Summer", "figure": "the Lion", "trad": "Babylon called its brightest star the King. Lughnasadh, the first harvest, was held under the king. Manilius gives the Lion to Jupiter, king of the gods."},
+    {"line": "The fields ripen, and the harvest is gathered in.", "season": "Late summer", "act": "Summer", "figure": "the Maiden with the ear of grain", "trad": "Babylon called it the Furrow, a goddess holding an ear of barley, and its bright star Spica is still named for the ear of grain. The Eleusinian Mysteries honored Demeter, goddess of the harvest. Manilius gives the Maiden to Ceres, the same goddess."},
+    {"line": "Day and night stand equal, and the harvest is weighed.", "season": "Autumn equinox", "act": "Autumn", "figure": "the Scales", "trad": "At the equinox, day and night weigh the same. In England, Michaelmas was the day rents were paid and accounts were settled. Manilius says the Scales were made by Vulcan, the smith who forged them."},
+    {"line": "What is kept is transformed, and what dies is reborn.", "season": "Mid-autumn", "act": "Autumn", "figure": "the Scorpion", "trad": "Samhain, 1 November, was the festival of the dead. In the epic of Gilgamesh, scorpion-men guard the gate the sun passes through into the underworld. Manilius gives the Scorpion to Mars."},
+    {"line": "The fire turns to the search, and asks where it all began.", "season": "Late autumn", "act": "Autumn", "figure": "the Archer", "trad": "Babylon saw Pabilsag here, the archer god, and the archer aims at what is still out of reach. Rome's Brumalia counted the darkening days down to the winter solstice. Manilius gives the Archer to Diana, the huntress with the bow."},
+    {"line": "The whole mountain comes into view, and what lasts is built.", "season": "Winter solstice", "act": "Winter", "figure": "the Goat-Fish", "trad": "Babylon's Goat-Fish belonged to Ea, god of fresh water and wisdom, a goat that climbs the mountain with a tail from the deep. Midwinter brought Saturnalia, Yule and Christmas. Manilius gives it to Vesta, keeper of the hearth, so the fire first gathered in Taurus is the one guarded through the coldest month."},
+    {"line": "Rain falls on the mountain, and carries its memory down.", "season": "Midwinter", "act": "Winter", "figure": "the Water-Bearer", "trad": "Babylon called this figure the Great One, a god pouring streams of water from a jar. Imbolc, 1 February, was the feast of Brigid and her holy wells, when the thaw begins. Manilius gives it to Juno, whom the old writers took for the air, where the rain falls from."},
+    {"line": "Every river reaches the ocean, and all becomes one.", "season": "Late winter", "act": "Winter", "figure": "the Fishes", "trad": "Babylon saw two fish tied together by a cord, two lives joined in one sea. The Anthesteria in Athens opened the new wine and let the spirits of the dead walk for a day before sending them away. Manilius gives the Fishes to Neptune, god of the sea."}
+  ];
+  // four acts, one per season; each runs beginning (cardinal), middle (fixed), turning (mutable)
+  const ACTS = {
+    Spring: { n: "I", col: "#9be38a", sum: "The fire is lit, the hearth is made, and people come together." },
+    Summer: { n: "II", col: "#ffd36b", sum: "Safe water makes a home, the king is crowned, and the harvest comes in." },
+    Autumn: { n: "III", col: "#ff9a5c", sum: "The harvest is weighed and transformed, and the search for its source begins." },
+    Winter: { n: "IV", col: "#9cc8ff", sum: "What lasts is built, the rain carries memory down, and everything returns to the ocean." }
+  };
+  const RETURN_LINE = "The fire lifts the ocean again, and the year begins anew. As above, so below.";
+  const ASC = DATA.angles[0].lon;
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rad = d => d * Math.PI / 180;
+  const phi = lon => rad(180 + (lon - ASC));
+  const ordn = n => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+  const HOUSE_TIP = ["The self, the body and new beginnings.", "Money, belongings and self-worth.", "Talk, siblings and everyday surroundings.", "Home, family and roots.", "Creativity, romance, play and children.", "Daily work, health and routine.", "Partnership.", "Intimacy, shared resources and transformation.", "Travel, belief and higher learning.", "Career and public life.", "Friends, groups and hopes.", "Solitude and what stays hidden."];
+  const fmtLon = lon => { lon = ((lon % 360) + 360) % 360; const s = Math.floor(lon / 30); let d = lon - s * 30; let deg = Math.floor(d); let m = Math.round((d - deg) * 60); if (m === 60) { deg++; m = 0; } return `${deg}°${String(m).padStart(2, "0")}′ ${SIGNS[s]}`; };
+  const distText = au => au < 0.01 ? `${Math.round(au * 149597870.7).toLocaleString("en-US")} km` : `${au.toFixed(3)} AU · ${(au * 8.3167).toFixed(1)} light-minutes`;
+
+  document.getElementById("birthline").textContent = DATA.birth.toUpperCase() + " · TROPICAL · PLACIDUS";
+
+  const canvas = document.getElementById("scene");
+  const stage = canvas.parentElement;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (e) { document.getElementById("info").innerHTML = "<b>3D isn't available here</b><span class='dim'>This browser couldn't start WebGL. The list below still shows where everything was.</span>"; }
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070814);
+  scene.fog = new THREE.FogExp2(0x070814, 0.0035);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
+  camera.position.set(0, 20, 27);
+  let controls = null;
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    controls = new THREE.OrbitControls(camera, canvas);
+    controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 5; controls.maxDistance = 260;
+    controls.autoRotateSpeed = 0.45;
+  }
+  // selective glow: only the constellation star figures (layer 1) are bloomed, then added over the normal render
+  let composer = null, finalComposer = null; const BLOOM_LAYER = 1, BLACK = new THREE.Color(0x000000);
+  if (renderer && THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
+    try {
+      composer = new THREE.EffectComposer(renderer); composer.renderToScreen = false;
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 1.6, 0.55, 0.0));
+      const ms = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(512, 512, { format: THREE.RGBAFormat }) : null;
+      if (ms) ms.samples = 4;
+      finalComposer = ms ? new THREE.EffectComposer(renderer, ms) : new THREE.EffectComposer(renderer);
+      finalComposer.addPass(new THREE.RenderPass(scene, camera));
+      const mix = new THREE.ShaderPass(new THREE.ShaderMaterial({
+        uniforms: { baseTexture: { value: null }, bloomTexture: { value: composer.renderTarget2.texture } },
+        vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: "uniform sampler2D baseTexture; uniform sampler2D bloomTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(baseTexture, vUv) + texture2D(bloomTexture, vUv); }"
+      }), "baseTexture");
+      mix.needsSwap = true; finalComposer.addPass(mix);
+    } catch (e) { composer = null; finalComposer = null; }
+  }
+  function renderGlow() {
+    const bg = scene.background, fog = scene.fog;
+    scene.background = BLACK; scene.fog = null; camera.layers.set(BLOOM_LAYER);
+    composer.render();
+    scene.background = bg; scene.fog = fog; camera.layers.set(0);
+    finalComposer.render();
+  }
+  scene.add(new THREE.AmbientLight(0x8890c0, 0.55));
+  const key = new THREE.PointLight(0xffffff, 0.35, 0); key.position.set(4, 12, 8); scene.add(key);
+  const sunLight = new THREE.PointLight(0xfff1dc, 1.1, 0); scene.add(sunLight);
+
+  const pickables = [];
+  const groups = {};
+  const mkGroup = n => { const g = new THREE.Group(); scene.add(g); groups[n] = g; return g; };
+  ["stars", "signs", "cons", "houses", "aspects", "facets", "bodies", "labels", "node", "figures", "beams", "serpent", "dragon", "sidereal"].forEach(mkGroup);
+
+  // small soft disc for point stars, so no star renders as a square
+  const dotTex = (function () { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,0.75)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  // background stars
+  (function () {
+    let s = 777013; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const pos = [];
+    for (let i = 0; i < 1600; i++) { const u = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = 280 + rnd() * 80, q = Math.sqrt(1 - u * u); pos.push(r * q * Math.cos(t), r * u, r * q * Math.sin(t)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    groups.stars.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xaab0e0, map: dotTex, size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0.7, fog: false })));
+  })();
+
+  function label(text, color, scale) {
+    const c = document.createElement("canvas"); const ctx = c.getContext("2d");
+    const fs = 64; ctx.font = `600 ${fs}px "Space Grotesk", "Segoe UI", sans-serif`;
+    const w = Math.ceil(ctx.measureText(text).width) + 24; c.width = w; c.height = fs + 24;
+    ctx.font = `600 ${fs}px "Space Grotesk", "Segoe UI", sans-serif`; ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.fillText(text, 12, c.height / 2);
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const h = scale || 0.42; sp.scale.set(h * w / c.height, h, 1); return sp;
+  }
+  const hex = n => "#" + n.toString(16).padStart(6, "0");
+  function sector(r0, r1, lon0, lon1, color, opacity, y) {
+    const g = new THREE.RingGeometry(r0, r1, Math.max(6, Math.ceil(Math.abs(lon1 - lon0) / 2)), 1, phi(lon0), rad(lon1 - lon0));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y || 0; return m;
+  }
+  const occupants = test => DATA.bodies.filter(test).map(b => b.name).concat(DATA.angles.filter(test).map(a => a.name));
+
+  const signSector = {}, consSector = {};
+  // tropical sign ring
+  SIGNS.forEach((s, i) => {
+    const m = sector(7.25, 8.0, i * 30, i * 30 + 30, ELEMENT_COL[i % 4], 0.2 + (i % 2) * 0.06, 0);
+    const held = occupants(b => Math.floor(b.lon / 30) === i);
+    const st = STORY[i];
+    m.userData.info = { title: `${s} · ${st.season}`, lines: [`Act ${ACTS[st.act].n}, ${st.act}`, st.line, `${st.figure[0].toUpperCase() + st.figure.slice(1)} · ${["Fire", "Earth", "Air", "Water"][i % 4]}, ${["cardinal", "fixed", "mutable"][i % 3]}`, held.length ? `{{Your}} planets here: ${held.join(", ")}` : "None of {{your}} planets are in this sign."] };
+    m.userData.signIndex = i; signSector[i] = m;
+    groups.signs.add(m); pickables.push(m);
+    const l = label(s, "#c9cdf0", 0.36); const a = phi(i * 30 + 15); l.position.set(7.62 * Math.cos(a), 0.32, -7.62 * Math.sin(a)); groups.labels.add(l);
+  });
+  // real constellations along the ecliptic on the birth date
+  DATA.constellations.forEach(([n, a0, a1], i) => {
+    const m = sector(8.75, 9.25, a0, a1, i % 2 ? 0x7d86c9 : 0x5a63a8, 0.32, -0.04);
+    const held = DATA.bodies.filter(b => b.constellation === n).map(b => b.name).concat(DATA.angles.filter(b => b.constellation === n).map(b => b.name));
+    m.userData.info = { title: n, lines: [`The real constellation behind ${fmtLon(a0)} to ${fmtLon(a1)} at {{your}} birth.`, held.length ? `In front of its stars: ${held.join(", ")}` : "None of {{your}} planets sit in front of it."] };
+    m.userData.consName = n; m.userData.consMid = (a0 + a1) / 2; consSector[n] = m;
+    groups.cons.add(m); pickables.push(m);
+    const l = label(n, "#9aa3e8", 0.3); const a = phi((a0 + a1) / 2); l.position.set(9.75 * Math.cos(a), -0.05, -9.75 * Math.sin(a)); groups.cons.add(l);
+  });
+  // sidereal signs (Lahiri): the tropical signs shifted back by the ayanamsa at birth
+  const AY = DATA.ayanamsa;
+  SIGNS.forEach((s, i) => {
+    const a0 = i * 30 + AY, m = sector(8.1, 8.6, a0, a0 + 30, ELEMENT_COL[i % 4], 0.16 + (i % 2) * 0.06, -0.02);
+    const held = occupants(b => Math.floor((((b.lon - AY) % 360) + 360) % 360 / 30) === i);
+    m.userData.info = { title: `Sidereal ${s}`, lines: [`In the sidereal zodiac, ${s} begins at ${fmtLon(a0)}, ${AY.toFixed(1)}° later than the tropical sign.`, held.length ? `{{Your}} planets in sidereal ${s}: ${held.join(", ")}` : `None of {{your}} planets are in sidereal ${s}.`] };
+    groups.sidereal.add(m); pickables.push(m);
+    const l = label("Sidereal " + s, "#c7b8ff", 0.28); const a = phi(a0 + 15); l.position.set(8.35 * Math.cos(a), 0.3, -8.35 * Math.sin(a)); groups.sidereal.add(l);
+  });
+  // house cusps
+  DATA.cusps.forEach((c, i) => {
+    const a = phi(c); const ang = i === 0 || i === 3 || i === 6 || i === 9;
+    const len = 6.1; const g = new THREE.CylinderGeometry(ang ? 0.03 : 0.015, ang ? 0.03 : 0.015, len, 6, 1, true);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ang ? 0xffffff : 0x6f76b0, transparent: true, opacity: ang ? 0.75 : 0.45 }));
+    m.rotation.z = Math.PI / 2; m.rotation.y = a; const mid = 1.15 + len / 2; m.position.set(mid * Math.cos(a), 0, -mid * Math.sin(a));
+    const names = { 0: " · the Ascendant", 3: " · the base of the chart", 6: " · the Descendant", 9: " · the Midheaven" };
+    m.userData.info = { title: `${ordn(i + 1)} house${names[i] || ""}`, lines: [HOUSE_TIP[i], `Begins at ${fmtLon(c)}.`] };
+    groups.houses.add(m); pickables.push(m);
+    const next = DATA.cusps[(i + 1) % 12]; let span = (next - c + 360) % 360;
+    const l = label(String(i + 1), "#7f86c4", 0.34); const am = phi(c + span / 2); l.position.set(1.7 * Math.cos(am), 0.02, -1.7 * Math.sin(am)); groups.labels.add(l);
+  });
+
+  // ---------- planet surfaces: painted procedurally on canvas, modeled on each body's real appearance ----------
+  const SURF = (function () {
+    const W = 256, H = 128;
+    const h3 = (i, j, k, s) => { const x = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + s * 19.19) * 43758.5453; return x - Math.floor(x); };
+    const sm = t => t * t * (3 - 2 * t);
+    function noise(x, y, z, s) {
+      const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = sm(x - i), fy = sm(y - j), fz = sm(z - k);
+      const L = (a, b, t) => a + (b - a) * t;
+      return L(L(L(h3(i, j, k, s), h3(i + 1, j, k, s), fx), L(h3(i, j + 1, k, s), h3(i + 1, j + 1, k, s), fx), fy),
+               L(L(h3(i, j, k + 1, s), h3(i + 1, j, k + 1, s), fx), L(h3(i, j + 1, k + 1, s), h3(i + 1, j + 1, k + 1, s), fx), fy), fz);
+    }
+    const fbm = (x, y, z, s, o) => { let v = 0, a = 0.5, f = 1; for (let n = 0; n < (o || 5); n++) { v += a * noise(x * f, y * f, z * f, s + n); f *= 2.03; a *= 0.5; } return v; };
+    const mix = (c1, c2, t) => [0, 1, 2].map(i => c1[i] + (c2[i] - c1[i]) * Math.max(0, Math.min(1, t)));
+    const ramp = (stops, t) => { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops[stops.length - 1][1]; };
+    // paint(lonRad, latRad, x, y, z) -> [r, g, b]; sampling on the sphere keeps the seam invisible
+    function make(paint, post) {
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d"), img = g.createImageData(W, H), d = img.data;
+      for (let py = 0; py < H; py++) {
+        const lat = Math.PI / 2 - (py + 0.5) / H * Math.PI, cl = Math.cos(lat), y = Math.sin(lat);
+        for (let px = 0; px < W; px++) {
+          const lon = (px + 0.5) / W * Math.PI * 2, x = cl * Math.cos(lon), z = cl * Math.sin(lon);
+          const col = paint(lon, lat, x, y, z), o = (py * W + px) * 4;
+          d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0); if (post) post(g, W, H);
+      const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+    }
+    // craters as soft dark bowls with bright rims, painted over a base
+    function craters(g, n, seed, dark, rmax) {
+      let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < n; i++) {
+        const x = r() * W, y = H * (0.12 + 0.76 * r()), rad = 0.6 + Math.pow(r(), 3) * rmax * 0.5, sx = 1 / Math.max(0.25, Math.cos((0.5 - y / H) * Math.PI));
+        g.save(); g.translate(x, y); g.scale(sx, 1);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad);
+        gr.addColorStop(0, `rgba(0,0,0,${dark})`); gr.addColorStop(0.75, `rgba(0,0,0,${dark * 0.6})`); gr.addColorStop(0.9, "rgba(255,255,255,0.18)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    }
+    const deg = r => r * 180 / Math.PI;
+    return {
+      Sun: () => make((lo, la, x, y, z) => { const n = fbm(x * 9, y * 9, z * 9, 1, 4), m = fbm(x * 3, y * 3, z * 3, 7, 3); return ramp([[0, [214, 92, 18]], [0.45, [255, 170, 50]], [0.7, [255, 214, 120]], [1, [255, 246, 214]]], 0.25 + 0.6 * n + 0.25 * (m - 0.5)); }),
+      Moon: () => make((lo, la, x, y, z) => { const mare = fbm(x * 1.6, y * 1.6, z * 1.6, 3, 4), n = fbm(x * 12, y * 12, z * 12, 5, 3); const v = 150 + 50 * (n - 0.5) - (mare > 0.55 ? 55 * Math.min(1, (mare - 0.55) * 7) : 0); return [v, v * 0.99, v * 0.96]; }, g => craters(g, 220, 11, 0.35, 9)),
+      Mercury: () => make((lo, la, x, y, z) => { const n = fbm(x * 6, y * 6, z * 6, 9, 5); const v = 105 + 70 * (n - 0.5); return [v * 1.05, v, v * 0.92]; }, g => craters(g, 340, 23, 0.4, 7)),
+      Venus: () => make((lo, la, x, y, z) => { const n = fbm(x * 2 + 3 * fbm(x * 2, y * 5, z * 2, 4, 3), y * 7, z * 2, 2, 5); return ramp([[0, [178, 132, 70]], [0.5, [226, 190, 128]], [1, [252, 236, 196]]], n); }),
+      Mars: () => make((lo, la, x, y, z) => { const n = fbm(x * 3, y * 3, z * 3, 17, 6), a = Math.abs(deg(la)); let c = ramp([[0, [92, 42, 26]], [0.45, [170, 78, 40]], [0.75, [208, 118, 66]], [1, [226, 160, 110]]], n); if (a > 80 - 6 * fbm(x * 8, y * 8, z * 8, 4, 3)) c = mix(c, [246, 240, 236], 0.9); return c; }),
+      Jupiter: () => make((lo, la, x, y, z) => {
+        const w = fbm(x * 4, y * 4, z * 4, 21, 4), t = Math.sin(la * 11 + 2.2 * (w - 0.5)) * 0.5 + 0.5, fine = fbm(x * 3, y * 40, z * 3, 6, 3);
+        let c = ramp([[0, [150, 102, 70]], [0.35, [196, 150, 108]], [0.65, [232, 214, 186]], [1, [248, 240, 226]]], 0.65 * t + 0.35 * fine);
+        const dl = deg(la) + 22, dlo = deg(lo) - 120, e = (dl * dl) / 36 + (dlo * dlo) / 220;
+        if (e < 1) c = mix(c, [196, 92, 56], (1 - e) * 1.4);
+        return c;
+      }),
+      Saturn: () => make((lo, la, x, y, z) => { const w = fbm(x * 3, y * 3, z * 3, 41, 3), t = Math.sin(la * 13 + 1.2 * (w - 0.5)) * 0.5 + 0.5; return ramp([[0, [176, 146, 96]], [0.5, [222, 196, 142]], [1, [242, 226, 186]]], 0.7 * t + 0.3 * fbm(x * 2, y * 30, z * 2, 3, 3)); }),
+      Uranus: () => make((lo, la, x, y, z) => { const t = Math.sin(la * 6) * 0.5 + 0.5; return mix([150, 214, 222], [190, 234, 238], 0.7 * t + 0.3 * fbm(x * 2, y * 20, z * 2, 5, 2)); }),
+      Neptune: () => make((lo, la, x, y, z) => {
+        const t = Math.sin(la * 8 + 1.5 * fbm(x * 3, y * 3, z * 3, 51, 3)) * 0.5 + 0.5; let c = mix([34, 66, 168], [70, 118, 222], 0.6 * t + 0.4 * fbm(x * 2, y * 24, z * 2, 7, 3));
+        const dl = deg(la) + 20, dlo = deg(lo) - 200, e = (dl * dl) / 30 + (dlo * dlo) / 160; if (e < 1) c = mix(c, [18, 30, 90], 1 - e);
+        const streak = fbm(x * 4, y * 50, z * 4, 9, 2); if (streak > 0.7) c = mix(c, [235, 242, 255], (streak - 0.7) * 3);
+        return c;
+      }),
+      Pluto: () => make((lo, la, x, y, z) => {
+        const n = fbm(x * 4, y * 4, z * 4, 61, 5), dl = deg(la);
+        let c = ramp([[0, [96, 66, 48]], [0.5, [170, 134, 104]], [1, [220, 196, 170]]], n);
+        if (Math.abs(dl + 2) < 18 && Math.abs(Math.sin(lo * 0.5 - 0.3)) > 0.55) c = mix(c, [74, 40, 30], 0.6); // the dark equatorial belt
+        const hx = deg(lo) - 180, hy = dl - 10, q = Math.pow(hx / 26, 2) + Math.pow((hy - Math.abs(hx) * 0.55) / 20, 2); // the bright heart, Tombaugh Regio
+        if (q < 1) c = mix(c, [244, 232, 220], (1 - q) * 1.6);
+        return c;
+      }),
+      Chiron: () => make((lo, la, x, y, z) => { const n = fbm(x * 5, y * 5, z * 5, 71, 5); const v = 70 + 60 * n; return [v, v * 0.97, v * 0.93]; }, g => craters(g, 160, 37, 0.35, 8)),
+      ring: (inner, outer, bands, alpha) => {
+        const S = 512, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), m = S / 2;
+        for (let r = Math.floor(m * inner / outer); r < m; r++) {
+          const t = (r - m * inner / outer) / (m - m * inner / outer), b = bands(t);
+          g.strokeStyle = `rgba(${b[0]},${b[1]},${b[2]},${b[3] * alpha})`; g.lineWidth = 1.5; g.beginPath(); g.arc(m, m, r, 0, Math.PI * 2); g.stroke();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+    };
+  })();
+  const SIZE = { Sun: 0.36, Moon: 0.24, Mercury: 0.15, Venus: 0.19, Mars: 0.17, Jupiter: 0.27, Saturn: 0.24, Uranus: 0.2, Neptune: 0.2, Pluto: 0.13, Chiron: 0.12 };
+  const SPIN = { Sun: 0.05, Moon: 0.02, Mercury: 0.03, Venus: -0.02, Mars: 0.12, Jupiter: 0.3, Saturn: 0.27, Uranus: -0.18, Neptune: 0.2, Pluto: -0.05, Chiron: 0.15 };
+  const spinners = [];
+  function bodyMesh(name, fallbackCol) {
+    const r = SIZE[name] || 0.2;
+    if (!SURF[name]) return null;
+    const tex = SURF[name]();
+    let geo = new THREE.SphereGeometry(r, 48, 24);
+    if (name === "Chiron") { // a lumpy rock rather than a ball
+      const pa = geo.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.22 * (Math.sin(v.x * 31) * Math.cos(v.y * 27) + Math.sin(v.z * 23 + v.x * 11)) * 0.5; v.multiplyScalar(k); pa.setXYZ(i, v.x, v.y, v.z); }
+      geo.computeVertexNormals();
+    }
+    const mat = name === "Sun"
+      ? new THREE.MeshBasicMaterial({ map: tex })
+      : new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.26, roughness: 0.95, metalness: 0 });
+    const m = new THREE.Mesh(geo, mat);
+    m.userData.col = fallbackCol;
+    if (name === "Saturn") {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 2.3, 96), new THREE.MeshBasicMaterial({ map: SURF.ring(1.25, 2.3, t => { const gap = t > 0.62 && t < 0.68 ? 0.08 : 1; return [222, 200, 160, (0.35 + 0.55 * Math.abs(Math.sin(t * 40)) * (1 - t * 0.4)) * gap]; }, 1), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2 + 0.47; m.add(ring);
+    }
+    if (name === "Uranus") {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.6, r * 1.75, 96), new THREE.MeshBasicMaterial({ color: 0xbfe8ee, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.y = Math.PI / 2; ring.rotation.x = 0.13; m.add(ring); // Uranus rolls on its side, so its rings stand nearly upright
+    }
+    if (name === "Sun") {
+      const corona = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffb347, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+      corona.scale.set(r * 4.2, r * 4.2, 1); m.add(corona);
+    }
+    spinners.push([m, SPIN[name] || 0.1]);
+    return m;
+  }
+
+  // Earth at the center
+  // Earth: NASA's Blue Marble by day and city lights by night, turned to the moment of birth.
+  // Its axis tilts toward the celestial pole, and it is rotated so the birthplace sits under the sky of the chart (the Midheaven gives the local sidereal time).
+  const imgTex = b64 => { const im = new Image(), t = new THREE.Texture(im); im.onload = () => { t.needsUpdate = true; }; im.src = "data:image/jpeg;base64," + b64; t.anisotropy = 8; return t; };
+  const earthDay = imgTex(EARTH_DAY), earthNight = imgTex(EARTH_NIGHT);
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(0.42, 64, 32), new THREE.MeshStandardMaterial({ map: earthDay, color: 0x8c8c8c, emissive: 0xffd9a0, emissiveMap: earthNight, emissiveIntensity: 1.1, roughness: 0.85, metalness: 0 }));
+  {
+    const EPS = rad(23.4393), mc = rad(DATA.angles[1].lon);
+    const LST = Math.atan2(Math.sin(mc) * Math.cos(EPS), Math.cos(mc)); // right ascension of the Midheaven
+    const eqToScene = (ra, dec) => {
+      const x = Math.cos(dec) * Math.cos(ra), y = Math.cos(dec) * Math.sin(ra), z = Math.sin(dec);
+      const ye = y * Math.cos(EPS) + z * Math.sin(EPS), ze = -y * Math.sin(EPS) + z * Math.cos(EPS);
+      const lam = Math.atan2(ye, x) * 180 / Math.PI, beta = Math.asin(Math.max(-1, Math.min(1, ze))), a = phi(lam);
+      return new THREE.Vector3(Math.cos(beta) * Math.cos(a), Math.sin(beta), -Math.cos(beta) * Math.sin(a));
+    };
+    const GMST = LST - rad(DATA.geo[1]);
+    const v0 = eqToScene(GMST, 0), vN = eqToScene(0, Math.PI / 2), v90 = eqToScene(GMST + Math.PI / 2, 0);
+    earth.matrixAutoUpdate = false; earth.matrix.makeBasis(v0, vN, v90.negate());
+    // the birthplace, marked on the globe
+    const la = rad(DATA.geo[0]), lo = rad(DATA.geo[1]), here = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)).multiplyScalar(0.425);
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+    pin.position.copy(here); earth.add(pin);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffd36b, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9 }));
+    halo.scale.set(0.09, 0.09, 1); halo.position.copy(here.clone().multiplyScalar(1.01)); earth.add(halo);
+    pin.userData.info = halo.userData.info = { title: DATA.place, lines: ["The place of birth.", "The globe is turned as it was at that moment, so this spot sits under the same sky as the chart."] };
+    pickables.push(pin);
+  }
+  earth.userData.info = { title: "Earth · {{you}}", lines: ["__BIRTH_SENTENCE__", "Turned as it was at the moment of birth. Everything in the sky is shown as seen from here."] };
+  groups.bodies.add(earth); pickables.push(earth);
+  { const el = label("Earth · {{you}}", "#8fb6ff", 0.34); el.position.set(0, -0.75, 0); groups.labels.add(el); }
+
+  // points
+  const pts = {};
+  let E = 1, T = 0;
+  function crystalPos(p) {
+    const a = phi(p.lon);
+    let r = p.crystalR, lat = Math.max(-75, Math.min(75, (p.lat || 0) * E));
+    return new THREE.Vector3(r * Math.cos(rad(lat)) * Math.cos(a), r * Math.sin(rad(lat)), -r * Math.cos(rad(lat)) * Math.sin(a));
+  }
+  function flatPos(p) { const a = phi(p.lon); return new THREE.Vector3(6.0 * Math.cos(a), 0, -6.0 * Math.sin(a)); }
+  function addPoint(p, kind) {
+    const isNode = p.name === "North Node";
+    const col = isNode ? 0xffd36b : (COLOR[p.name] || 0xffffff);
+    const size = p.name === "Sun" ? 0.34 : p.name === "Moon" ? 0.24 : (kind === "angle" ? 0.12 : isNode ? 0.3 : 0.2);
+    const m = (kind === "body" && bodyMesh(p.name, col)) || new THREE.Mesh(new THREE.SphereGeometry(size, 24, 12), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: isNode ? 1.6 : 0.55, roughness: 0.4 }));
+    m.userData.col = col;
+    if (p.dist) p.crystalR = Math.max(2.0, Math.min(6.6, 2 + 1.1 * Math.log10(p.dist / 0.0025)));
+    else p.crystalR = (p.name === "Lilith") ? 2.15 : 7.0;
+    const lines = [];
+    const DIG = { domicile: "In its home sign", exaltation: "Exalted in this sign", detriment: "In detriment", fall: "In fall" };
+    lines.push(p.trop + (p.house ? ` · ${ordn(p.house)} house` : ""));
+    if (isNode) lines.push(`The head of the dragon. The South Node, its tail, sits opposite at ${fmtLon(DATA.south_node.lon)}.`);
+    if (p.retro && !isNode) lines.push("Retrograde");
+    (p.dignity || []).forEach(d => lines.push(DIG[d] || d));
+    if (p.dist) lines.push(`${distText(p.dist)} from Earth`);
+    lines.push(`In the sidereal zodiac: ${p.sid}`);
+    lines.push(`The stars behind it: ${p.constellation}`);
+    m.userData.info = { title: `${GLYPH[p.name] || ""} ${p.name}`.trim(), lines };
+    m.userData.bodyKey = p.name === "Ascendant" ? "Asc" : p.name === "Midheaven" ? "MC" : p.name;
+    groups.bodies.add(m); pickables.push(m);
+    const l = label(isNode ? "☊ North Node · dragon's head" : `${GLYPH[p.name] || ""} ${p.name}`, isNode ? "#ffd36b" : hex(col), isNode ? 0.64 : 0.52); groups.labels.add(l);
+    pts[p.name === "Ascendant" ? "Asc" : p.name === "Midheaven" ? "MC" : p.name] = { p, mesh: m, label: l };
+  }
+  DATA.bodies.forEach(b => addPoint(b, "body"));
+  DATA.angles.forEach(a => addPoint(Object.assign({ lat: 0, dignity: [] }, a), "angle"));
+
+  // North Node: glow and beam; South Node marker opposite
+  const glowTex = (function () { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,240,190,1)"); gr.addColorStop(0.25, "rgba(255,211,107,0.85)"); gr.addColorStop(1, "rgba(255,211,107,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.scale.set(2.4, 2.4, 1); groups.node.add(glow);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  groups.node.add(beam);
+  const sn = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 8), new THREE.MeshStandardMaterial({ color: 0x8f7a45, emissive: 0x5a4a20, roughness: 0.5 }));
+  sn.userData.info = { title: "☋ South Node · the dragon's tail", lines: [fmtLon(DATA.south_node.lon), "Opposite the North Node. What comes naturally and is already known.", `The stars behind it: ${DATA.south_node.constellation}`] };
+  groups.node.add(sn); pickables.push(sn);
+  beam.userData.info = pts["North Node"].mesh.userData.info;
+  pickables.push(beam);
+
+  // ouroboros: the procession Aries -> Pisces as a serpent around the wheel, head at Aries biting the tail at the end of Pisces
+  function taperTube(path, rFn, N, M, mat) {
+    const pos = [], idx = [], up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, C0 = path(s), T = new THREE.Vector3().subVectors(path(Math.min(1, s + 1 / N)), path(Math.max(0, s - 1 / N))).normalize();
+      let ref = Math.abs(T.dot(up)) > 0.97 ? new THREE.Vector3(1, 0, 0) : up;
+      const Nn = ref.clone().addScaledVector(T, -ref.dot(T)).normalize(), B = new THREE.Vector3().crossVectors(T, Nn);
+      const r = rFn(s);
+      for (let j = 0; j <= M; j++) { const th = j / M * Math.PI * 2; const v = C0.clone().addScaledVector(Nn, r * Math.cos(th)).addScaledVector(B, r * Math.sin(th)); pos.push(v.x, v.y, v.z); }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return new THREE.Mesh(g, mat);
+  }
+  const OR = 12.2, OY = 0, LON0 = 4, LON1 = 362;
+  const sOf = s => LON0 + s * (LON1 - LON0);
+  const serpC = s => { const a = phi(sOf(s)); const R = OR + 0.1 * Math.sin(s * Math.PI * 2 * 18); return new THREE.Vector3(R * Math.cos(a), OY + 0.04 * Math.cos(s * Math.PI * 2 * 18), -R * Math.sin(a)); };
+  const serpR = s => 0.022 + 0.1 * Math.pow(1 - s, 0.9);
+  (function () {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xe9dcb8, emissive: 0x4a3a18, emissiveIntensity: 0.7, roughness: 0.3, metalness: 0.6 });
+    const body = taperTube(serpC, serpR, 1200, 10, mat);
+    body.userData.info = { title: "The ouroboros", lines: ["The procession of the year in four acts, spring, summer, autumn and winter, circling the whole chart. Each season opens with a cardinal sign, holds with a fixed sign and turns with a mutable one, while the elements cycle fire, earth, air and water.", "Its head is the first fire of spring, its tail is the ocean at the end of winter, and the tail returns to the head.", RETURN_LINE] };
+    groups.serpent.add(body); pickables.push(body);
+    const head = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat); skull.scale.set(2.1, 0.55, 0.95); skull.position.x = 0.18; head.add(skull);
+    const em = new THREE.MeshStandardMaterial({ color: 0xffd36b, emissive: 0xffb020, emissiveIntensity: 1.3 });
+    [-1, 1].forEach(sd => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), em); e.position.set(0.12, 0.08, 0.13 * sd); head.add(e); });
+    const H = serpC(0), Hn = serpC(0.003);
+    head.position.copy(H); head.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3().subVectors(H, Hn).normalize());
+    head.traverse(o => { if (o.isMesh) { o.userData.info = body.userData.info; pickables.push(o); } });
+    groups.serpent.add(head);
+  })();
+  ["Spring", "Summer", "Autumn", "Winter"].forEach((nmS, q) => {
+    const a = phi(q * 90 + 45), l = label(`Act ${ACTS[nmS].n} · ${nmS}`, "#e9dcc0", 1.0); l.material.opacity = 0.8;
+    l.position.set((OR + 1.3) * Math.cos(a), 0.5, -(OR + 1.3) * Math.sin(a)); groups.serpent.add(l);
+    const t = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+    const b = phi(q * 90); t.position.set(OR * Math.cos(b), 0.05, -OR * Math.sin(b)); groups.serpent.add(t); // the turn of the season
+  });
+  const pulse = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff1d0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  pulse.scale.set(0.8, 0.8, 1); groups.serpent.add(pulse);
+  const procNow = document.getElementById("procNow"); let procSign = -1;
+  function movePulse(now) {
+    const s = reduceMotion ? 0 : (now / 36000) % 1;
+    const v = serpC(s); pulse.position.set(v.x, v.y + 0.1, v.z);
+    const sign = Math.floor(((sOf(s) % 360) + 360) % 360 / 30);
+    if (sign !== procSign && procNow) { procSign = sign; const st = STORY[sign]; procNow.innerHTML = `<span class="proc-act" style="color:${ACTS[st.act].col}">Act ${ACTS[st.act].n} · ${st.act} <b>· ${SIGNS[sign]} · ${["Fire", "Earth", "Air", "Water"][sign % 4]} · ${["Cardinal", "Fixed", "Mutable"][sign % 3]}</b></span>${st.line}`; }
+  }
+
+  // the dragon: a still star outline traced from the reference image, flying just under the chart with its chest beneath the center
+  const sparks = [];
+  let nnFlare = null, tickDragonBody = () => {}, lightDragon = () => {}, dragonFocus = null;
+  const dragonPicks = [];
+  const pickD = (...os) => os.forEach(o => { pickables.push(o); dragonPicks.push(o); });
+  const setDragonLight = f => { dragonFocus = f; lightDragon(f); };
+  // builds (or rebuilds, when the size is switched) the whole dragon: outline, stardust, haze, node axis and flares
+  function buildDragon() {
+    const g = groups.dragon;
+    dragonPicks.forEach(o => { const i = pickables.indexOf(o); if (i >= 0) pickables.splice(i, 1); }); dragonPicks.length = 0;
+    while (g.children.length) { const c = g.children.pop(); c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    sparks.length = 0; nnFlare = null;
+    const nnA = phi(pts["North Node"].p.lon), F = new THREE.Vector3(Math.cos(nnA), 0, -Math.sin(nnA)), U = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(-F.z, 0, F.x);
+    const root = new THREE.Group(); root.matrixAutoUpdate = false; root.matrix.makeBasis(F, U, S); g.add(root);
+    const dec = b64 => { const raw = atob(b64), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); return new Int16Array(u8.buffer); };
+    // full size flies under the chart; fitted, the whole dragon sits inside the sign ring at radius 7
+    // Fitted: slide the dragon along its spine (the node axis, which still runs through Earth) to the point
+    // where its smallest enclosing circle is centered, then scale that circle to sit just inside the sign ring.
+    let XC = 0, RFIT = 74;
+    if (DRAGON_FIT) {
+      const O0 = dec(DRAGON_OUTLINE); let best = Infinity;
+      for (let c = -40; c <= 10; c += 0.25) { let m = 0; for (let i = 0; i < O0.length; i += 2) m = Math.max(m, Math.hypot(O0[i] / 100 - c, O0[i + 1] / 100)); if (m < best) { best = m; XC = c; } }
+      RFIT = best;
+    }
+    const K = DRAGON_FIT ? 7.15 / RFIT : 1.6, KS = K / 1.6, Y0 = DRAGON_FIT ? -0.35 : -2.6, PS = DRAGON_FIT ? 0.32 : 1;
+    // modern sign colors, Aries to Pisces; the dragon takes the color of its head's sign (the North Node)
+    const SIGN_COL = [0xff4a3d, 0x4fc46a, 0xffe14a, 0xd8dde8, 0xffb52e, 0x8a9c5e, 0xff9ec4, 0xc0283e, 0x9b5cff, 0x8a6a48, 0x3fd6ff, 0x5fd1b8];
+    const nnSign = Math.floor(pts["North Node"].p.lon / 30), dragonCol = new THREE.Color(SIGN_COL[nnSign]), dragonLight = dragonCol.clone().lerp(new THREE.Color(0xffffff), 0.55), dragonDust = dragonCol.clone().lerp(new THREE.Color(0xffffff), 0.25);
+    let TT = 0, flap = 0.3;
+    const disp = (x, z, out, k) => {
+      const az = Math.abs(z); let y = Y0 + Math.max(0, az - 4) * (0.07 + 0.13 * flap) * KS, zz = z;
+      // the tail sways, fading smoothly away from the spine; the head stays centered on the node axis
+      const q = Math.min(1, Math.max(0, (-14 - x) / 55)), lt = Math.exp(-Math.pow(z / 7, 2));
+      zz += 2.4 * q * q * lt * Math.sin(TT * 1.1 + x * 0.09); y += 0.7 * KS * q * lt * Math.sin(TT * 0.8 + x * 0.07);
+      out[k] = (x - XC) * K; out[k + 1] = y; out[k + 2] = zz * K;
+    };
+    const dyn = (n, mat, Ctor) => { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); const o = new Ctor(geo, mat); o.frustumCulled = false; root.add(o); return o; };
+    // outline: a thin line plus fine dots along it
+    const O = dec(DRAGON_OUTLINE), ox = [], oz = [];
+    { // the traced outline is a polyline; run a closed centripetal spline through it so the edges read as smooth curves
+      const raw = []; for (let i = 0; i < O.length; i += 2) raw.push(new THREE.Vector3(O[i] / 100, 0, O[i + 1] / 100));
+      const curve = new THREE.CatmullRomCurve3(raw, true, "centripetal");
+      curve.getSpacedPoints(raw.length * 5).slice(0, -1).forEach(v => { ox.push(v.x); oz.push(v.z); });
+    }
+    const lineObj = dyn(ox.length, new THREE.LineBasicMaterial({ color: dragonCol, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }), THREE.LineLoop);
+    // the outline as two glowing ribbons laid in the dragon's plane: a wide soft halo and a bright core
+    const bandTex = (function () { const c = document.createElement("canvas"); c.width = 4; c.height = 64; const g2 = c.getContext("2d"), gr = g2.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })();
+    const ribbon = (halfW, color, opacity, glow) => {
+      const n = ox.length, lx = [], lz = [], uv = [], idx = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i - 1 + n) % n, b = (i + 1) % n; let dx = ox[b] - ox[a], dz = oz[b] - oz[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        lx.push(ox[i] - dz * halfW, ox[i] + dz * halfW); lz.push(oz[i] + dx * halfW, oz[i] - dx * halfW); uv.push(i / n, 0, i / n, 1);
+        const j = (i + 1) % n; idx.push(2 * i, 2 * j, 2 * i + 1, 2 * i + 1, 2 * j, 2 * j + 1);
+      }
+      const o = dyn(lx.length, new THREE.MeshBasicMaterial({ map: bandTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), THREE.Mesh);
+      o.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); o.geometry.setIndex(idx);
+      if (glow && !DRAGON_FIT) o.layers.enable(BLOOM_LAYER);
+      return [o, lx, lz];
+    };
+    const ribbons = [ribbon(1.1, dragonCol, 0.28, false), ribbon(0.2, dragonCol.clone().lerp(new THREE.Color(0xffffff), 0.25), 0.62, true)];
+    const fx = [], fz = [];
+    for (let i = 0; i < ox.length; i++) { const j = (i + 1) % ox.length, L = Math.hypot(ox[j] - ox[i], oz[j] - oz[i]), n = Math.max(1, Math.round(L / 0.24)); for (let k = 0; k < n; k++) { fx.push(ox[i] + (ox[j] - ox[i]) * k / n); fz.push(oz[i] + (oz[j] - oz[i]) * k / n); } }
+    const dots = dyn(fx.length, new THREE.PointsMaterial({ size: 0.34 * PS, map: dotTex, color: dragonLight, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), THREE.Points);
+    // stars at the outline's corners
+    const Kp = dec(DRAGON_STARS), kx = [], kz = []; for (let i = 0; i < Kp.length; i += 2) { kx.push(Kp[i] / 100); kz.push(Kp[i + 1] / 100); }
+    const keyStars = dyn(kx.length, new THREE.PointsMaterial({ size: 1.9 * PS, map: glowTex, color: dragonLight, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), THREE.Points);
+    // faint dust inside, denser along the wing veins, fading near the chart
+    // the dust inside the body is tinted like the background stars, mostly tiny, with a few brighter ones, so the dragon reads as a patch of sky
+    const Du = dec(DRAGON_DUST), sky = new THREE.Color(0xaab0e0).lerp(dragonDust, 0.3), dustSet = [[[], [], []], [[], [], []]];
+    for (let i = 0; i < Du.length; i += 3) {
+      const x = Du[i] / 100, z = Du[i + 1] / 100, b = Du[i + 2] / 1000, r = Math.hypot(x - XC, z), fade = Math.min(1, Math.max(0, (r - 10) / 6)) * 0.85 + 0.15;
+      const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, rnd = h - Math.floor(h), bright = rnd < 0.08;
+      const k = (bright ? 0.9 : 0.35 + 0.45 * rnd) * (0.5 + 0.5 * b) * fade, S = dustSet[bright ? 1 : 0];
+      S[0].push(x); S[1].push(z); S[2].push(k);
+    }
+    const inside = (x, z) => { let c = false; for (let i = 0, j = ox.length - 1; i < ox.length; j = i++) if ((oz[i] > z) !== (oz[j] > z) && x < (ox[j] - ox[i]) * (z - oz[i]) / (oz[j] - oz[i]) + ox[i]) c = !c; return c; };
+    let mnx = Infinity, mxx = -Infinity, mnz = Infinity, mxz = -Infinity; ox.forEach((x, i) => { mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, oz[i]); mxz = Math.max(mxz, oz[i]); });
+    { // fill the whole body with fine stardust (inside the outline, thinning near the chart) so the crystal's light has something to color
+      let sd = 90210; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let n = 0, tries = 0; n < (DRAGON_FIT ? 7000 : 16000) && tries < 200000; tries++) {
+        const x = mnx + rnd() * (mxx - mnx), z = mnz + rnd() * (mxz - mnz); if (!inside(x, z)) continue;
+        const r = Math.hypot(x - XC, z); if (r < 9 && rnd() > (r / 9) * 0.6) continue;
+        const bright = rnd() < 0.05, S = dustSet[bright ? 1 : 0];
+        S[0].push(x); S[1].push(z); S[2].push((bright ? 0.7 : 0.22 + 0.4 * rnd()) * Math.min(1, Math.max(0.15, (r - 8) / 8))); n++;
+      }
+    }
+    const dusts = dustSet.map(([xs, zs, ks], bi) => {
+      const o = dyn(xs.length, new THREE.PointsMaterial({ size: (bi ? 0.28 : 0.18) * PS, map: dotTex, vertexColors: true, transparent: true, opacity: (bi ? 0.85 : 0.7) * (DRAGON_FIT ? 0.55 : 1), blending: THREE.AdditiveBlending, depthWrite: false }), THREE.Points);
+      if (bi && !DRAGON_FIT) o.layers.enable(BLOOM_LAYER); // the brightest grains glow
+      return [o, xs, zs, ks];
+    });
+    // a soft luminous haze under the grains, lit by the same light, so the body glows like a nebula
+    const hx = [], hz = [];
+    { let sd = 4242; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let tries = 0; hx.length < 2200 && tries < 80000; tries++) { const x = mnx + rnd() * (mxx - mnx), z = mnz + rnd() * (mxz - mnz); if (inside(x, z) && Math.hypot(x - XC, z) > 7) { hx.push(x); hz.push(z); } } }
+    const haze = dyn(hx.length, new THREE.PointsMaterial({ size: DRAGON_FIT ? 0.9 : 11, map: glowTex, vertexColors: true, transparent: true, opacity: DRAGON_FIT ? 0.05 : 0.045, blending: THREE.AdditiveBlending, depthWrite: false }), THREE.Points);
+    haze.renderOrder = -1;
+    // ---- the crystal's light: every placement shines its color outward along its direction from Earth,
+    // and each aspect line tints the wedge of sky behind it. Where the light lands on the dragon, the dragon takes its color.
+    const lonOf = (x, z) => { x -= XC; const wx = F.x * x + S.x * z, wz = F.z * x + S.z * z; return ((Math.atan2(-wz, wx) * 180 / Math.PI - 180 + ASC) % 360 + 360) % 360; };
+    const dAng = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    const inArc = (l, a, b) => { const span = ((b - a) % 360 + 360) % 360; return span <= 180 ? ((l - a) % 360 + 360) % 360 <= span : ((a - l) % 360 + 360) % 360 <= 360 - span; };
+    const BOOST = { Sun: 1.5, Moon: 1.2, "North Node": 1.1, Asc: 0.8, MC: 0.8, Lilith: 0.35 };
+    const vivid = hx => { const c = new THREE.Color(hx), h = {}; c.getHSL(h); return c.setHSL(h.h, Math.max(0.75, h.s), 0.6); };
+    const lights = () => Object.entries(pts).map(([k, o]) => ({ k, lon: o.p.lon, col: k === "Moon" ? new THREE.Color(0xe8ecff) : vivid(k === "North Node" ? 0xffd36b : (COLOR[o.p.name] || 0xffffff)), w: BOOST[k] || 0.75 }));
+    const beamsOf = () => asp.filter(o => o.orb <= 6).map(o => ({ i: asp.indexOf(o), type: o.type, a: pts[o.a].p.lon, b: pts[o.b].p.lon, keys: [o.a, o.b], col: vivid(ASPECT[o.type][0]), w: 0.5 * (1 - o.orb / 8) }));
+    let L = [], Bm = [];
+    // The light is worked out once per direction (a 0.5° table), so the swirl can turn every frame without recomputing every planet for every grain.
+    const headCol = dragonCol.clone().lerp(new THREE.Color(0xffffff), 0.3);
+    const STEPS = 720, cur = new Float32Array(STEPS * 4), tgt = new Float32Array(STEPS * 4);
+    function buildTable(focus, out) {
+      for (let s = 0; s < STEPS; s++) {
+        const lon = s / 2;
+        let R = 0, G = 0, B = 0, W = 0, A = 0; // colors blend weighted toward the strongest light, so each region keeps a clear hue
+        L.forEach(l => {
+          const f = focus ? (focus.keys.has(l.k) ? 2.4 : 0.22) : 1, w = l.w * f * Math.exp(-Math.pow(dAng(lon, l.lon) / 17, 2)), w3 = w * w * w;
+          R += l.col.r * w3; G += l.col.g * w3; B += l.col.b * w3; W += w3; A += w;
+        });
+        Bm.forEach(bm => {
+          const f = focus ? (focus.asp.has(bm.i) ? 3 : (bm.keys.every(k => focus.keys.has(k)) ? 1.6 : 0.12)) : 1;
+          let w = 0;
+          if (bm.type === "conjunction") w = Math.exp(-Math.pow(dAng(lon, (bm.a + bm.b) / 2 + (Math.abs(bm.a - bm.b) > 180 ? 180 : 0)) / 10, 2));
+          else if (bm.type === "opposition") w = 0.6 * (Math.exp(-Math.pow(dAng(lon, bm.a) / 8, 2)) + Math.exp(-Math.pow(dAng(lon, bm.b) / 8, 2)));
+          else w = 0.7 * (inArc(lon, bm.a, bm.b) ? 1 : Math.exp(-Math.pow(Math.min(dAng(lon, bm.a), dAng(lon, bm.b)) / 5, 2)));
+          w *= bm.w * f; const w3 = w * w * w; R += bm.col.r * w3; G += bm.col.g * w3; B += bm.col.b * w3; W += w3; A += w;
+        });
+        const o = s * 4; out[o] = W ? R / W : 0; out[o + 1] = W ? G / W : 0; out[o + 2] = W ? B / W : 0; out[o + 3] = Math.min(1, A * 1.5);
+      }
+    }
+    // each grain's place on the spiral: the light leaves the chart's rim and curls outward, tightly, like arms of a galaxy
+    const CURL = 125;
+    const layers = [];
+    const prep = (obj, xs, zs, kOf, lift) => {
+      const n = xs.length, spiral = new Float32Array(n), fall = new Float32Array(n), kk = new Float32Array(n), hm = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        if (DRAGON_FIT) { const h = Math.min(1, Math.max(0, (xs[i] - 2) / (DRAGON_HX - 4))); hm[i] = 0.22 + 0.55 * h * h; }
+        const r = Math.hypot(xs[i] - XC, zs[i]) * 1.6, a0 = lonOf(xs[i], zs[i]), ln = Math.log(Math.max(r, 12) / 12);
+        spiral[i] = a0 - CURL * ln + 10 * Math.sin(ln * 5 + a0 * 0.07) * Math.min(1, ln);
+        fall[i] = 1 / (1 + Math.pow(Math.max(0, r - 14) / 80, 2)); kk[i] = kOf(i);
+      }
+      obj.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      layers.push({ obj, spiral, fall, kk, hm, lift });
+    };
+    let phase = 0, fading = 0, lastT = null;
+    function recolor() {
+      layers.forEach(({ obj, spiral, fall, kk, hm, lift }) => {
+        const arr = obj.geometry.attributes.color.array;
+        for (let i = 0; i < spiral.length; i++) {
+          let s = Math.floor(((spiral[i] + phase) % 360 + 360) % 360 * 2); if (s >= STEPS) s = 0;
+          const o = s * 4, a = cur[o + 3] * fall[i], k = kk[i] * (lift[0] + lift[1] * a);
+          let cr = sky.r + (cur[o] - sky.r) * a, cg = sky.g + (cur[o + 1] - sky.g) * a, cb = sky.b + (cur[o + 2] - sky.b) * a;
+          const h = hm[i]; if (h) { cr += (headCol.r - cr) * h; cg += (headCol.g - cg) * h; cb += (headCol.b - cb) * h; }
+          arr[i * 3] = cr * k; arr[i * 3 + 1] = cg * k; arr[i * 3 + 2] = cb * k;
+        }
+        obj.geometry.attributes.color.needsUpdate = true;
+      });
+    }
+    lightDragon = focus => {
+      if (!L.length) {
+        L = lights(); Bm = beamsOf();
+        // the outline keeps the North Node's sign color; the stardust inside takes the crystal's light
+        dusts.forEach(([o, xs, zs, ks]) => prep(o, xs, zs, i => ks[i], [0.5, 3.0]));
+        prep(haze, hx, hz, () => 1, [0.25, 1.6]);
+        buildTable(null, cur);
+      }
+      buildTable(focus || null, tgt);
+      fading = reduceMotion ? 1 : 50;
+      if (reduceMotion) { cur.set(tgt); recolor(); }
+    };
+    function turnColors(now) {
+      const dt = lastT == null ? 0 : Math.min(0.1, (now - lastT) / 1000); lastT = now;
+      if (fading) { const t = fading === 1 ? 1 : 0.1; for (let i = 0; i < cur.length; i++) cur[i] += (tgt[i] - cur[i]) * t; fading--; }
+      if (reduceMotion && !fading) return;
+      phase = (phase + dt * 4) % 360; // one full turn about every 90 seconds
+      recolor();
+    }
+    const fill = (obj, xs, zs) => { const a = obj.geometry.attributes.position.array; for (let i = 0; i < xs.length; i++) disp(xs[i], zs[i], a, i * 3); obj.geometry.attributes.position.needsUpdate = true; };
+    tickDragonBody = now => { TT = now / 1000; flap = reduceMotion ? 0.3 : Math.sin(TT * 1.6); fill(lineObj, ox, oz); ribbons.forEach(([o, lx, lz]) => fill(o, lx, lz)); fill(dots, fx, fz); fill(keyStars, kx, kz); dusts.forEach(([o, xs, zs]) => fill(o, xs, zs)); fill(haze, hx, hz); turnColors(now); };
+    tickDragonBody(0);
+    const tube = lineObj;
+    const info = { title: "The dragon", lines: [`Its head points along {{your}} North Node in ${SIGNS[nnSign]}, and its tail along the South Node in ${SIGNS[Math.floor(DATA.south_node.lon / 30)]}.`, "{{Your}} chart sits at its heart.", `The outline carries the color of ${SIGNS[nnSign]}. The stardust inside is colored by the light of {{your}} planets and their aspects.`] };
+    // the golden node axis along the spine, bright toward the North Node
+    const segm = (from, to, r, color, op) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); const d = new THREE.Vector3().subVectors(to, from); m.position.copy(from).addScaledVector(d, 0.5); m.scale.set(1, d.length(), 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.userData.info = info; g.add(m); return m; };
+    const HEADX = (DRAGON_HX - XC) * K, TAILX = (DRAGON_TX - XC) * K;
+    const sEnd = F.clone().multiplyScalar(TAILX - 4 * KS), nEnd = F.clone().multiplyScalar(DRAGON_FIT ? 9.3 : HEADX + 12), o = new THREE.Vector3(0, 0, 0);
+    pickD(segm(sEnd, o, 0.06 * PS, 0xe0b45a, 0.5), segm(o, nEnd, 0.1 * PS, 0xffe08a, 0.9));
+    tube.userData.info = info; pickD(tube);
+    segm(o, nEnd, 0.42 * PS, 0xffd36b, 0.12);
+    nnFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff2c0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    nnFlare.scale.set(5 * PS, 5 * PS, 1); nnFlare.position.copy(F.clone().multiplyScalar(HEADX + 1.5 * KS)); nnFlare.userData.info = info; g.add(nnFlare); pickD(nnFlare);
+    const snFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xc89a48, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 }));
+    snFlare.scale.set(2.4 * PS, 2.4 * PS, 1); snFlare.position.copy(sEnd); g.add(snFlare);
+    for (let k = 0; k < 5; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff6d8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.set(PS, PS, 1); g.add(s); sparks.push({ s, off: k / 5, from: sEnd, to: nEnd }); }
+  }
+  buildDragon();
+  function tickDragon(now) {
+    tickDragonBody(now);
+    if (nnFlare) { const k = 0.5 + 0.5 * Math.sin(now / 480); nnFlare.scale.setScalar((3 + 1.2 * k) * (DRAGON_FIT ? 0.3 : 1)); }
+    sparks.forEach(o => { const u = reduceMotion ? o.off : ((now / 4200) + o.off) % 1; o.s.position.lerpVectors(o.from, o.to, u); o.s.material.opacity = 0.3 + 0.7 * u; });
+  }
+
+  // aspects
+  const asp = []; let orbMax = 3;
+  const tight = Math.min(...DATA.aspects.map(a => a[3]));
+  DATA.aspects.forEach(([a, type, b, orb]) => {
+    if (!pts[a] || !pts[b]) return;
+    const [col, ang] = ASPECT[type];
+    const r = 0.012 + 0.03 * Math.max(0, 1 - orb / 8);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35 + 0.5 * Math.max(0, 1 - orb / 8) }));
+    const nm = x => x === "Asc" ? "Ascendant" : x === "MC" ? "Midheaven" : x;
+    m.userData.info = { title: `${nm(a)} ${type} ${nm(b)}`, lines: [orb === tight ? "The closest aspect in {{your}} chart." : orb < 1 ? "Very close to exact, so it shows strongly." : orb < 3 ? "Close to exact." : "A looser connection."] };
+    m.userData.aspId = asp.length; groups.aspects.add(m); pickables.push(m); asp.push({ m, a, b, type, orb });
+  });
+
+  // T-square faces
+  const facets = [];
+  DATA.patterns.forEach(([kind, desc]) => {
+    const mm = desc.match(/^(.+?)–(.+?) opposition, apex (.+)$/); if (!mm) return;
+    const keys = [mm[1], mm[2], mm[3]].map(x => x === "Asc" ? "Asc" : x);
+    if (!keys.every(k => pts[k])) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Array(9).fill(0), 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff6a8a, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false }));
+    m.userData.info = { title: `${kind}`, lines: [`${mm[1]} and ${mm[2]} pull against each other, and the pressure lands on ${mm[3]}.`] };
+    groups.facets.add(m); pickables.push(m); facets.push({ m, keys });
+  });
+
+
+  const up = new THREE.Vector3(0, 1, 0);
+  function placeBetween(m, p1, p2) {
+    const d = new THREE.Vector3().subVectors(p2, p1); const len = d.length() || 0.0001;
+    m.position.copy(p1).addScaledVector(d, 0.5); m.scale.set(1, len, 1);
+    m.quaternion.setFromUnitVectors(up, d.normalize());
+  }
+  const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function layout() {
+    const t = ease(T);
+    Object.values(pts).forEach(o => {
+      const pos = flatPos(o.p).lerp(crystalPos(o.p), t);
+      o.mesh.position.copy(pos);
+      o.label.position.set(pos.x, pos.y + (o.p.name === "North Node" ? 0.72 : 0.55), pos.z); o.label.userData.base = o.label.position.clone();
+    });
+    asp.forEach(o => placeBetween(o.m, pts[o.a].mesh.position, pts[o.b].mesh.position));
+    facets.forEach(o => { const arr = o.m.geometry.attributes.position.array; o.keys.forEach((k, i) => { const v = pts[k].mesh.position; arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; }); o.m.geometry.attributes.position.needsUpdate = true; o.m.geometry.computeBoundingSphere(); });
+    sunLight.position.copy(pts.Sun.mesh.position);
+    const nn = pts["North Node"].mesh.position;
+    glow.position.copy(nn); beam.position.set(nn.x, nn.y, nn.z);
+    const snPos = nn.clone().multiplyScalar(-1); sn.position.copy(snPos);
+    if (typeof updateBeams === "function") updateBeams();
+    if (typeof geoCur !== "undefined" && geoCur != null) geoBuild();
+  }
+
+  // star figures of the real constellations, set just outside the wheel where their stars sat on {{your}} birth date
+  const SKY_R = 10.8, SKY_K = 0.2;
+  const skyPos = (lon, lat) => { const a = phi(lon); return new THREE.Vector3(SKY_R * Math.cos(a), lat * SKY_K, -SKY_R * Math.sin(a)); };
+  const figures = {};
+  Object.entries(DATA.figures).forEach(([n, polys]) => {
+    const seg = [], verts = {}; let maxLat = -90, mids = [];
+    polys.forEach(line => {
+      for (let i = 0; i < line.length; i++) {
+        const v = skyPos(line[i][0], line[i][1]); verts[line[i].join(",")] = v; maxLat = Math.max(maxLat, line[i][1]); mids.push(line[i][0]);
+        if (i > 0) { const w = skyPos(line[i - 1][0], line[i - 1][1]); seg.push(w.x, w.y, w.z, v.x, v.y, v.z); }
+      }
+    });
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+    const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x8f9ae8, transparent: true, opacity: 0.5 }));
+    const pv = []; Object.values(verts).forEach(v => pv.push(v.x, v.y, v.z));
+    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pv, 3));
+    const stars = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xe6eaff, size: 0.22, transparent: true, opacity: 0.75 }));
+    const sx = mids.map(l => Math.cos(rad(l))).reduce((a, b) => a + b, 0), sy = mids.map(l => Math.sin(rad(l))).reduce((a, b) => a + b, 0);
+    const midLon = (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360;
+    const lab = label(n, "#aab3f0", 0.42); lab.position.copy(skyPos(midLon, maxLat + 4)); lab.material.opacity = 0.55;
+    groups.figures.add(lines, stars, lab);
+    lines.layers.enable(1); stars.layers.enable(1);
+    figures[n] = { lines, stars, lab, midLon };
+  });
+  const OCC = new Set(DATA.bodies.map(b => b.constellation).concat(DATA.angles.map(a => a.constellation)));
+  function lightCons(set) {
+    Object.entries(figures).forEach(([n, f]) => {
+      const on = set.has(n);
+      const occ = OCC.has(n);
+      f.lines.material.opacity = on ? 1 : occ ? 0.8 : 0.5; f.lines.material.color.setHex(on ? 0xffffff : occ ? 0xc9d1ff : 0x8f9ae8);
+      f.stars.material.opacity = on ? 1 : occ ? 0.95 : 0.75; f.stars.material.size = on ? 0.38 : occ ? 0.3 : 0.22; f.lab.material.opacity = on ? 1 : occ ? 0.95 : 0.7;
+    });
+    Object.entries(consSector).forEach(([n, m]) => {
+      if (m.userData._base === undefined) m.userData._base = [m.material.color.getHex(), m.material.opacity];
+      const on = set.has(n); m.material.color.setHex(on ? 0xc3ccff : m.userData._base[0]); m.material.opacity = on ? 0.9 : m.userData._base[1]; m.userData._op = m.material.opacity;
+    });
+  }
+  lightCons(new Set());
+  let beams = [], focusActive = false;
+  function setDim(on, keys) {
+    focusActive = on;
+    ["aspects", "facets", "houses"].forEach(g => groups[g].traverse(o => {
+      if (!o.material) return;
+      if (o.material._fb === undefined) o.material._fb = o.material.opacity;
+      o.material.opacity = on ? o.material._fb * 0.16 : o.material._fb;
+    }));
+    const keep = new Set(keys || []);
+    Object.entries(pts).forEach(([k, o]) => { o.label.visible = !on || keep.has(k); });
+  }
+  function clearFocus() {
+    beams.forEach(b => { groups.beams.remove(b.mesh, b.end); b.mesh.geometry.dispose(); });
+    beams = []; lightCons(new Set()); setDim(false); geoClear(); setDragonLight(null);
+    Object.values(signSector).forEach(m => { if (m.userData._sb !== undefined) { m.material.opacity = m.userData._sb; m.userData._op = m.userData._sb; } });
+    asp.forEach(o => { o.m.visible = o.orb <= orbMax; });
+  }
+  function addBeam(key) {
+    const o = pts[key]; const col = o.p.name === "North Node" ? 0xffd36b : (COLOR[o.p.name] || 0xffffff);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const end = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    end.scale.set(0.9, 0.9, 1);
+    mesh.userData.info = { title: `${o.p.name} and the stars of ${o.p.constellation}`, lines: [`${o.p.trop}, in front of the stars of ${o.p.constellation} at {{your}} birth.`] };
+    groups.beams.add(mesh, end); pickables.push(mesh);
+    beams.push({ key, mesh, end });
+  }
+  function updateBeams() {
+    beams.forEach(b => { const o = pts[b.key]; const s = skyPos(o.p.lon, o.p.lat || 0); placeBetween(b.mesh, o.mesh.position, s); b.end.position.copy(s); });
+  }
+  function turnTo(lon) {
+    const a = phi(lon); const dir = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    camAnim = { from: camera.position.clone(), to: dir.clone().multiplyScalar(-3.4).add(new THREE.Vector3(0, 2.7, 0)),
+                tFrom: controls ? controls.target.clone() : new THREE.Vector3(), tTo: dir.clone().multiplyScalar(9.5).add(new THREE.Vector3(0, 0.5, 0)),
+                t0: performance.now(), dur: reduce ? 1 : 1500 };
+    rot.checked = false; if (controls) controls.autoRotate = false;
+  }
+  function meanLon(lons) { const x = lons.reduce((s, l) => s + Math.cos(rad(l)), 0), y = lons.reduce((s, l) => s + Math.sin(rad(l)), 0); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+  function focusKeys(keys, title, fallbackLon) {
+    clearFocus();
+    keys.forEach(addBeam);
+    setDim(true, keys);
+    const set = new Set(keys.map(k => pts[k].p.constellation));
+    if (!keys.length && fallbackLon !== undefined) DATA.constellations.forEach(([n, a0, a1]) => { let l = fallbackLon; if (a0 < 0 && l > 180) l -= 360; if (l >= a0 && l < a1) set.add(n); });
+    lightCons(set);
+    setDragonLight({ keys: new Set(keys), asp: new Set() });
+    updateBeams();
+    turnTo(keys.length ? meanLon(keys.map(k => pts[k].p.lon)) : fallbackLon);
+    const lines = keys.map(k => `${pts[k].p.name} at ${pts[k].p.trop}` + (consOn() ? `, before the stars of ${pts[k].p.constellation}` : "") + (sidOn() ? ` (sidereal ${pts[k].p.sid})` : ""));
+    if (!keys.length) lines.push("None of {{your}} planets are in this sign.");
+    info.innerHTML = html({ title, lines });
+  }
+  function focusSign(i) {
+    const keys = Object.keys(pts).filter(k => Math.floor(pts[k].p.lon / 30) === i && k !== "Lilith");
+    focusKeys(keys, `${SIGNS[i]} · ${STORY[i].season}`, i * 30 + 15);
+    info.innerHTML = info.innerHTML.replace("</b>", `</b><div>${STORY[i].line}</div>`);
+    const m = signSector[i]; if (m.userData._sb === undefined) m.userData._sb = m.material.opacity; m.material.opacity = 0.6; m.userData._op = 0.6;
+  }
+  function focusCons(n) {
+    const keys = Object.keys(pts).filter(k => pts[k].p.constellation === n && k !== "Lilith");
+    focusKeys(keys, `The stars of ${n}`, keys.length ? undefined : consSector[n].userData.consMid);
+    lightCons(new Set([n]));
+  }
+  function handleFocus(o) {
+    if (o.userData.signIndex !== undefined) focusSign(o.userData.signIndex);
+    else if (o.userData.consName) focusCons(o.userData.consName);
+    else if (o.userData.bodyKey) { focusKeys([o.userData.bodyKey], o.userData.info.title, undefined); info.innerHTML = html(o.userData.info); }
+  }
+
+  // geometry: the chart's aspect patterns, each clickable to light it up
+  var geoCur = null, geoMesh = null;
+  function geoClear() { geoCur = null; if (geoMesh) { scene.remove(geoMesh); geoMesh = null; } }
+  function geoBuild() {
+    if (geoMesh) { scene.remove(geoMesh); geoMesh = null; }
+    if (geoCur == null) return;
+    const mem = (DATA.patterns[geoCur][2] || []).filter(k => pts[k]);
+    const P = mem.map(k => pts[k].mesh.position.clone());
+    if (P.length < 2) return;
+    const c = P.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / P.length);
+    const order = P.map((v, i) => [Math.atan2(-(v.z - c.z), v.x - c.x), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const g = new THREE.Group(), fp = [], lp = [];
+    order.forEach((oi, i) => { const a = P[oi], b = P[order[(i + 1) % order.length]]; fp.push(c.x, c.y, c.z, a.x, a.y, a.z, b.x, b.y, b.z); lp.push(a.x, a.y, a.z, b.x, b.y, b.z); });
+    const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3));
+    g.add(new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })));
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
+    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.9 })));
+    scene.add(g); geoMesh = g;
+  }
+  function geoShow(i) {
+    clearFocus();
+    const [kind, desc, mem] = DATA.patterns[i]; geoCur = i;
+    setDim(true, mem);
+    setDragonLight({ keys: new Set(mem), asp: new Set(asp.map((o, j) => mem.includes(o.a) && mem.includes(o.b) ? j : -1).filter(j => j >= 0)) });
+    asp.forEach(o => { if (mem.includes(o.a) && mem.includes(o.b)) o.m.material.opacity = Math.min(1, (o.m.material._fb || 0.5) * 2.4); });
+    geoBuild();
+    info.innerHTML = html({ title: kind, lines: [mem.filter(k => pts[k]).map(k => k === "Asc" ? "Ascendant" : k === "MC" ? "Midheaven" : k).join(", ")] });
+  }
+
+  // keep body labels from overlapping on screen
+  const LABEL_ORDER = ["North Node", "Sun", "Moon", "Asc", "MC", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "Chiron", "Lilith"];
+  const _v = new THREE.Vector3();
+  function declutter() {
+    if (!groups.labels.visible || !renderer) return;
+    const H = canvas.clientHeight, W = canvas.clientWidth, placed = [], tanH = Math.tan(rad(camera.fov / 2));
+    LABEL_ORDER.forEach(k => {
+      const o = pts[k]; if (!o || !o.label.visible || !o.label.userData.base) return;
+      const base = o.label.userData.base, dist = Math.max(0.1, camera.position.distanceTo(base)), ppu = H / (2 * dist * tanH);
+      const hw = o.label.scale.x * ppu / 2, hh = o.label.scale.y * ppu / 2; let dy = 0, rect = null;
+      for (let tries = 0; tries < 8; tries++) {
+        _v.set(base.x, base.y + dy, base.z).project(camera);
+        const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H; rect = [x - hw, y - hh, x + hw, y + hh];
+        if (!placed.some(r => !(rect[2] < r[0] || rect[0] > r[2] || rect[3] < r[1] || rect[1] > r[3]))) break;
+        dy += o.label.scale.y * 1.05;
+      }
+      placed.push(rect); o.label.position.set(base.x, base.y + dy, base.z);
+    });
+  }
+
+  // interaction
+  const info = document.getElementById("info"), tip = document.getElementById("tip");
+  const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.25; const mouse = new THREE.Vector2();
+  let hovered = null, selected = null;
+  const html = i => `<b>${i.title}</b>${i.lines.filter(l => (sidOn() || !/^In the sidereal zodiac:/.test(l)) && (consOn() || !/^(The stars behind it|In front of its stars)/.test(l))).map(l => `<div>${l}</div>`).join("")}`;
+  function sidOn() { const e = document.getElementById("tSid"); return !e || e.checked; }
+  function consOn() { const e = document.getElementById("tCons"); return !e || e.checked; }
+  function setGlow(obj, on) {
+    if (!obj || !obj.material) return;
+    if (obj.userData._op === undefined) obj.userData._op = obj.material.opacity;
+    if (obj.material.emissiveIntensity !== undefined) { if (obj.userData._ei === undefined) obj.userData._ei = obj.material.emissiveIntensity; obj.material.emissiveIntensity = on ? obj.userData._ei + (obj.material.emissiveMap ? 0.22 : 0.9) : obj.userData._ei; }
+    if (obj.material.transparent) obj.material.opacity = on ? Math.min(1, obj.userData._op * 2 + 0.15) : obj.userData._op;
+  }
+  function select(obj) {
+    setGlow(selected, false); selected = obj; setGlow(selected, true);
+    info.innerHTML = html(obj.userData.info);
+  }
+  function pick(ev) {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = ((ev.clientX - r.left) / r.width) * 2 - 1; mouse.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(mouse, camera);
+    const vis = pickables.filter(o => { let p = o; while (p) { if (!p.visible) return false; p = p.parent; } return true; });
+    const hit = ray.intersectObjects(vis, false);
+    const order = h => (h.object.geometry && h.object.geometry.type === "SphereGeometry") ? 0 : 1;
+    hit.sort((a, b) => order(a) - order(b) || a.distance - b.distance);
+    return hit.length ? hit[0].object : null;
+  }
+  if (renderer) {
+    canvas.addEventListener("pointermove", ev => {
+      if (ev.pointerType !== "mouse") return;
+      const o = pick(ev);
+      if (o !== hovered) { if (hovered && hovered !== selected) setGlow(hovered, false); hovered = o; if (o && o !== selected) setGlow(o, true); }
+      if (o) { tip.hidden = false; tip.innerHTML = html(o.userData.info); const r = stage.getBoundingClientRect(); let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14; if (x + 290 > r.width) x -= 300; if (y + 140 > r.height) y -= 150; tip.style.left = x + "px"; tip.style.top = y + "px"; canvas.style.cursor = "pointer"; }
+      else { tip.hidden = true; canvas.style.cursor = "grab"; }
+    });
+    canvas.addEventListener("pointerleave", () => { tip.hidden = true; });
+    let down = null;
+    canvas.addEventListener("pointerdown", ev => { down = [ev.clientX, ev.clientY]; });
+    canvas.addEventListener("pointerup", ev => { if (!down) return; const moved = Math.hypot(ev.clientX - down[0], ev.clientY - down[1]); down = null; if (moved < 6) pickClick(pick(ev)); });
+  }
+
+  // controls
+  const ex = document.getElementById("extrude"), exVal = document.getElementById("extrudeVal");
+  const hg = document.getElementById("height"), hgVal = document.getElementById("heightVal");
+  ex.addEventListener("input", () => { T = ex.value / 100; exVal.textContent = ex.value + "%"; anim = null; layout(); });
+  hg.addEventListener("input", () => { E = +hg.value; hgVal.textContent = "×" + E; layout(); });
+  const bind = (id, g) => document.getElementById(id).addEventListener("change", e => { groups[g].visible = e.target.checked; });
+  bind("tAspects", "aspects"); bind("tFacets", "facets"); bind("tHouses", "houses"); bind("tSigns", "signs"); bind("tLabels", "labels");
+  const consBox = document.getElementById("tCons"), sidBox = document.getElementById("tSid");
+  const applyCons = () => { groups.cons.visible = groups.figures.visible = consBox.checked; document.body.classList.toggle("no-cons", !consBox.checked); document.getElementById("pCons").classList.toggle("on", consBox.checked); };
+  const applySid = () => { groups.sidereal.visible = sidBox.checked; document.body.classList.toggle("no-sid", !sidBox.checked); document.getElementById("pSid").classList.toggle("on", sidBox.checked); };
+  consBox.addEventListener("change", applyCons); sidBox.addEventListener("change", applySid); applyCons(); applySid(); bind("tSerpent", "serpent"); bind("tDragon", "dragon");
+  const glowBox = document.getElementById("tGlow"); const glowOn = () => glowBox.checked;
+  const reduce = reduceMotion;
+  const rot = document.getElementById("tRotate");
+  if (reduce) rot.checked = false;
+  if (controls) { controls.autoRotate = rot.checked; rot.addEventListener("change", () => { controls.autoRotate = rot.checked; }); }
+
+  let camAnim = null;
+  const START = new THREE.Vector3(0, 20, 27);
+  const flyTo = (pos, target) => { camAnim = { from: camera.position.clone(), to: pos.clone(), tFrom: controls ? controls.target.clone() : new THREE.Vector3(), tTo: (target || new THREE.Vector3()).clone(), t0: performance.now(), dur: reduce ? 1 : 1300 }; };
+  // aspect orb filter
+  const orbIn = document.getElementById("orb"), orbVal = document.getElementById("orbVal");
+  function applyOrb() { const v = orbMax = +orbIn.value; orbVal.textContent = v + "°"; asp.forEach(o => { o.m.visible = o.orb <= v; }); }
+  orbIn.addEventListener("input", applyOrb);
+  // view presets
+  const LAYERS = { tAspects: 1, tFacets: 1, tHouses: 1, tSigns: 1, tSid: 1, tCons: 1, tLabels: 1, tSerpent: 1, tDragon: 1 };
+  const PRESETS = {
+    chart: { on: ["tAspects", "tFacets", "tHouses", "tSigns", "tLabels"], cam: [0, 20, 27] },
+    sky: { on: ["tSigns", "tCons", "tLabels", "tSerpent"], cam: [0, 34, 46] },
+    dragon: { on: ["tSigns", "tLabels", "tSerpent", "tDragon", "tAspects"], cam: () => DRAGON_FIT ? [0, 19, 9] : [0, 165, 78] },
+    all: { on: Object.keys(LAYERS), cam: [0, 62, 76] }
+  };
+  function setLayer(id, on) { const el = document.getElementById(id); if (!el || el.checked === on) return; el.checked = on; el.dispatchEvent(new Event("change")); }
+  function preset(name) {
+    const P = PRESETS[name]; closeItem(); clearFocus();
+    Object.keys(LAYERS).forEach(id => setLayer(id, P.on.includes(id)));
+    flyTo(new THREE.Vector3(...(typeof P.cam === "function" ? P.cam() : P.cam)));
+    document.querySelectorAll("#presets button").forEach(b => b.classList.toggle("on", b.dataset.preset === name));
+  }
+  document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => preset(b.dataset.preset)));
+  // ---------- side panel: sections and drawers ----------
+  // READING holds the written interpretation for this chart (planets, aspects, patterns, signs, intro).
+  // The short sentences below are only a fallback for a chart that has no written reading yet.
+  const RD = Object.assign({ planets: {}, aspects: {}, patterns: {}, signs: {} }, READING || {});
+  const PLANET_P = {
+    Sun: "The Sun is the core of the person, what they're here to become and what makes them feel alive.",
+    Moon: "The Moon is what a person needs to feel safe, and how they handle their feelings.",
+    Mercury: "Mercury is how a person thinks, learns and talks.",
+    Venus: "Venus is what a person loves and values, and how they give and receive affection.",
+    Mars: "Mars is how a person goes after what they want and how they fight.",
+    Jupiter: "Jupiter is where life opens up, where a person finds luck, faith and room to grow.",
+    Saturn: "Saturn is where a person meets limits and has to build things slowly and properly.",
+    Uranus: "Uranus is where a person needs freedom and does things their own way.",
+    Neptune: "Neptune is where a person dreams, idealizes and senses what can't be seen.",
+    Pluto: "Pluto is where a person goes through deep change, and where their sense of power lives.",
+    Chiron: "Chiron is an old wound that, once tended, becomes the thing a person can help others heal.",
+    "North Node": "The North Node is the direction a person grows toward. The South Node, opposite it, is what already comes easily.",
+    Lilith: "Lilith is the part of a person that refuses to be tamed or made small.",
+    Asc: "The Ascendant is the first impression a person gives and the way they meet the world.",
+    MC: "The Midheaven is a person's public path, their career and reputation."
+  };
+  const SIGN_P = ["Aries makes it bold and quick to start.", "Taurus makes it steady, patient and attached to comfort.", "Gemini makes it curious, talkative and restless.", "Cancer makes it protective and tied to home and family.", "Leo makes it warm, proud and eager to be seen.", "Virgo makes it careful, useful and hard on itself.", "Libra makes it fair-minded and focused on other people.", "Scorpio makes it intense, private and all-or-nothing.", "Sagittarius makes it hungry for freedom and meaning.", "Capricorn makes it serious, ambitious and patient.", "Aquarius makes it independent and tuned to the group.", "Pisces makes it soft, intuitive and open to others."];
+  const HOUSE_P = ["The first house is the self and the body.", "The second house is money, belongings and self-worth.", "The third house is talk, siblings and daily surroundings.", "The fourth house is home, family and roots.", "The fifth house is creativity, romance, play and children.", "The sixth house is daily work, health and routine.", "The seventh house is partnership.", "The eighth house is intimacy, shared money and crisis.", "The ninth house is travel, belief and higher learning.", "The tenth house is career and public life.", "The eleventh house is friends, groups and hopes.", "The twelfth house is solitude and what stays hidden."];
+  const ASPECT_P = { conjunction: "These two work as one.", opposition: "These two pull in opposite directions, and life keeps asking for a balance between them.", square: "These two rub against each other, and the friction pushes for action.", trine: "These two work together easily.", sextile: "These two help each other when the effort is made.", quincunx: "These two don't quite fit, and keep needing small adjustments." };
+  const SHAPE = {
+    "T-square": "Two planets opposite each other, with a third planet square to both.",
+    "Grand Trine": "Three planets evenly spaced in a triangle.",
+    "Grand Cross": "Four planets in a cross, each square to its neighbors.",
+    "Yod": "Two planets a sextile apart, both a quincunx from a third.",
+    "Kite": "A grand trine with a fourth planet opposite one of its corners.",
+    "Wedge": "An opposition, with a third planet trine one end and sextile the other.",
+    "Minor Grand Trine": "Two planets in a trine, with a third sextile to both.",
+    "Mystic Rectangle": "Two oppositions joined by trines and sextiles.",
+    "Cradle": "An opposition bridged by two planets that sextile each other and trine the far ends.",
+    "Stellium": "Three or more planets in one sign or house."
+  };
+  const nm = k => k === "Asc" ? "Ascendant" : k === "MC" ? "Midheaven" : k;
+  const gl = k => k === "Asc" || k === "MC" || !GLYPH[nm(k)] ? "" : GLYPH[nm(k)] + "\uFE0E";
+  const ZG = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"].map(g => g + "\uFE0E");
+  const ico = (inner, color) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"${color ? ` style="color:${color}"` : ""}>${inner}</svg>`;
+  // point on a 6-unit circle at a chart angle, for the little geometry diagrams
+  const cp = a => [8 + 6 * Math.cos(a * Math.PI / 180), 8 - 6 * Math.sin(a * Math.PI / 180)].map(v => +v.toFixed(2));
+  const shape = (angles, links) => { const P = angles.map(cp); return ico(`<circle cx="8" cy="8" r="6" class="ring"/>` + links.map(([i, j]) => `<path d="M${P[i]}L${P[j]}"/>`).join("") + P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" class="f"/>`).join("")); };
+  const GEO_ICON = {
+    "T-square": shape([180, 0, 90], [[0, 1], [0, 2], [1, 2]]),
+    "Grand Trine": shape([90, 210, 330], [[0, 1], [1, 2], [2, 0]]),
+    "Grand Cross": shape([0, 90, 180, 270], [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]),
+    "Yod": shape([60, 120, 270], [[0, 1], [0, 2], [1, 2]]),
+    "Kite": shape([90, 210, 330, 270], [[0, 1], [1, 2], [2, 0], [1, 3], [2, 3], [0, 3]]),
+    "Wedge": shape([180, 0, 60], [[0, 1], [0, 2], [1, 2]]),
+    "Minor Grand Trine": shape([150, 30, 90], [[0, 1], [0, 2], [1, 2]]),
+    "Mystic Rectangle": shape([30, 150, 210, 330], [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]),
+    "Cradle": shape([0, 60, 120, 180], [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]),
+    "Stellium": ico(`<circle cx="8" cy="8" r="6" class="ring"/><circle cx="6" cy="5.6" r="1.4" class="f"/><circle cx="9.8" cy="6.4" r="1.4" class="f"/><circle cx="7.4" cy="9.6" r="1.4" class="f"/>`)
+  };
+  const ASP_ICON = {
+    conjunction: '<circle cx="6.5" cy="10" r="3.2"/><path d="M8.9 7.6 13.5 3"/>',
+    opposition: '<circle cx="4" cy="12" r="2.3"/><circle cx="12" cy="4" r="2.3"/><path d="M5.6 10.4 10.4 5.6"/>',
+    square: '<rect x="3" y="3" width="10" height="10"/>',
+    trine: '<path d="M8 2.5 14 13H2Z"/>',
+    sextile: '<path d="M8 2v12M2.8 5l10.4 6M2.8 11l10.4-6"/>',
+    quincunx: '<path d="M3 3.5h10M3 13.5 8 5.5l5 8"/>'
+  };
+  const aico = t => ico(ASP_ICON[t], hex(ASPECT[t][0]));
+  const ord = n => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+  const signOf = lon => Math.floor((((lon % 360) + 360) % 360) / 30);
+  const where = k => { const p = pts[k].p; return `${nm(k)} in ${SIGNS[signOf(p.lon)]}${p.house ? `, ${ord(p.house)} house` : ""}`; };
+  const bigKm = km => km >= 1e9 ? (km / 1e9).toFixed(1) + " billion km" : km >= 1e6 ? (km / 1e6).toFixed(1) + " million km" : Math.round(km).toLocaleString("en-US") + " km";
+  const arcsec = v => v == null ? "–" : (Math.abs(v) < 0.01 ? "0.00" : Math.abs(v).toFixed(2)) + "″";
+  const paras = t => String(t).split(/\n\s*\n/).map(x => `<p class="lead">${x}</p>`).join("");
+
+  const panel = document.getElementById("panel");
+  const INTRO = `<b>{{Your}} chart</b>${RD.intro ? `<span class="dim">${RD.intro}</span>` : ""}<span class="hint-line">Tap a planet, a line or a sign, in the sky or in the lists below, to read about it.</span>`;
+  if (renderer) info.innerHTML = INTRO;
+
+  // one mechanism for sections and items: .open on the wrapper animates its .drawer
+  function setOpen(el, on) { el.classList.toggle("open", on); el.firstElementChild.setAttribute("aria-expanded", on); }
+  document.querySelectorAll(".sec-h").forEach(h => h.addEventListener("click", () => setOpen(h.parentElement, !h.parentElement.classList.contains("open"))));
+  const items = {}; let openId = null;
+  function addItem(list, id, head, body, onOpen, opts) {
+    const el = document.createElement("div"); el.className = "item" + (opts && opts.cls ? " " + opts.cls : "");
+    el.innerHTML = `<button class="item-h${opts && opts.two ? " two" : ""}${opts && opts.geo ? " geo" : ""}" type="button" aria-expanded="false">${head}<i class="chev"></i></button><div class="drawer"><div class="in"><div class="body">${body}</div></div></div>`;
+    el.firstElementChild.addEventListener("click", () => toggleItem(id));
+    list.appendChild(el); items[id] = { el, onOpen };
+  }
+  function closeItem() { if (openId && items[openId]) setOpen(items[openId].el, false); openId = null; }
+  function deselect() { setGlow(selected, false); selected = null; info.innerHTML = INTRO; }
+  function toggleItem(id, reveal) {
+    if (openId === id) { closeItem(); clearFocus(); deselect(); return; }
+    closeItem();
+    const it = items[id]; if (!it) return;
+    const sec = it.el.closest(".sec"); if (!sec.classList.contains("open")) setOpen(sec, true);
+    setOpen(it.el, true); openId = id;
+    setGlow(selected, false); selected = null;
+    it.onOpen();
+    if (reveal) setTimeout(() => {
+      if (panel.scrollHeight <= panel.clientHeight + 1) return; // stacked layout on phones: leave the page where it is
+      const top = panel.scrollTop + it.el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 120;
+      panel.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    }, 320);
+  }
+  // clicks in the 3D scene open the matching drawer when there is one
+  function pickClick(o) {
+    if (!o) return;
+    const d = o.userData;
+    const id = d.bodyKey && items["p:" + d.bodyKey] ? "p:" + d.bodyKey : d.signIndex !== undefined ? "s:" + d.signIndex : d.aspId !== undefined ? "a:" + d.aspId : null;
+    if (id) { if (openId !== id) toggleItem(id, true); return; }
+    closeItem(); select(o); handleFocus(o);
+  }
+
+  // planets and points
+  {
+    const list = document.getElementById("listPlanets");
+    const keys = DATA.bodies.map(b => b.name).concat(["Asc", "MC"]);
+    const jpl = DATA.jpl || {};
+    keys.forEach(k => {
+      const o = pts[k], p = o.p, si = signOf(p.lon), sign = SIGNS[si];
+      const head = `<span class="nm">${gl(k)} ${nm(k)}</span><span class="where">${p.trop.split(" ")[0]} ${sign}${p.house ? ` · ${ord(p.house)} house` : ""}</span>`;
+      const text = RD.planets[k] || [PLANET_P[k], SIGN_P[si], p.house ? HOUSE_P[p.house - 1] : ""].join(" ");
+      const meta = [p.trop, p.house ? `${ord(p.house)} house` : "", p.retro && k !== "North Node" ? "retrograde" : "", ...(p.dignity || []), p.dist ? `${distText(p.dist)} from Earth` : ""].filter(Boolean).join(" · ");
+      const mine = asp.map((a, j) => [a, j]).filter(([a]) => a.a === k || a.b === k).sort((x, y) => x[0].orb - y[0].orb);
+      const chips = mine.map(([a, j]) => { const other = a.a === k ? a.b : a.a; return `<button type="button" data-asp="${j}">${aico(a.type)}${a.type} ${gl(other)} ${nm(other)}</button>`; }).join("");
+      const j = jpl[k];
+      let check = "";
+      if (j && j.lon != null) check = `<p class="check">Position confirmed against NASA JPL to within ${arcsec(j.lon)}.</p>`;
+      else if (k === "North Node") check = `<p class="check">Calculated from the Moon's orbit, which is confirmed against NASA JPL.</p>`;
+      else if (k === "Lilith") check = `<p class="check">Calculated from the Moon's orbit.</p>`;
+      else if (k === "Asc" || k === "MC") check = `<p class="check">Set by the birth time and place.</p>`;
+      const body = `${paras(text)}
+        <p class="meta">${meta}</p>
+        <p class="xtra sid-part">In the sidereal zodiac this is ${p.sid}${signOf(p.lon - AY) !== si ? ", a different sign." : ", the same sign."}</p>
+        <p class="xtra stars-part">The stars behind it were the constellation ${p.constellation}.</p>
+        ${chips ? `<div class="chips">${chips}</div>` : ""}
+        ${check}`;
+      addItem(list, "p:" + k, head, body, () => { select(o.mesh); focusKeys([k], o.mesh.userData.info.title); info.innerHTML = html(o.mesh.userData.info); }, { cls: k === "North Node" ? "nn" : "" });
+    });
+    list.addEventListener("click", e => { const b = e.target.closest("button[data-asp]"); if (b) toggleItem("a:" + b.dataset.asp, true); });
+    document.getElementById("nPlanets").textContent = keys.length;
+  }
+
+  // geometry
+  {
+    const list = document.getElementById("listGeo");
+    DATA.patterns.forEach(([kind, desc, mem], i) => {
+      mem = (mem || []).filter(k => pts[k]);
+      const head = `<span class="nm">${GEO_ICON[kind] || ""}${kind}</span><span class="where">${mem.map(nm).join(" · ")}</span>`;
+      const text = RD.patterns[String(i)] || `${desc}. ${mem.map(where).join("; ")}.`;
+      const body = `${paras(text)}<p class="meta">${SHAPE[kind] || ""}</p>`;
+      addItem(list, "g:" + i, head, body, () => {
+        geoShow(i);
+        if (mem.length) { const c = mem.reduce((a, k) => a.add(pts[k].mesh.position), new THREE.Vector3()).multiplyScalar(1 / mem.length); flyTo(c.clone().add(new THREE.Vector3(0, 15, 13)), c); }
+      }, { geo: true });
+    });
+    document.getElementById("nGeo").textContent = DATA.patterns.length;
+  }
+
+  // aspects: a key to the colors, then every aspect, tightest first
+  function aspShow(j) {
+    clearFocus();
+    const o = asp[j]; setDim(true, [o.a, o.b]); setDragonLight({ keys: new Set([o.a, o.b]), asp: new Set([j]) });
+    o.m.visible = true; o.m.material.opacity = 1;
+    info.innerHTML = html(o.m.userData.info);
+  }
+  {
+    const list = document.getElementById("listAsp");
+    const KEY = { conjunction: "two planets side by side, acting together", opposition: "two planets facing each other across the chart", square: "a right angle, the friction that gets things moving", trine: "the easiest connection there is", sextile: "a friendly connection that needs a little effort", quincunx: "an awkward angle that keeps asking for adjustment" };
+    const keyBody = `<div class="key">${Object.entries(ASPECT).map(([k, [c]]) => `${aico(k)}<div><b>${k[0].toUpperCase() + k.slice(1)}</b>, ${KEY[k]}.</div>`).join("")}</div>
+      <p class="meta">Thicker lines are closer to exact, and the closer an aspect is, the more it shows.</p>`;
+    addItem(list, "a:key", `<span class="nm">What the colors mean</span><span></span>`, keyBody, () => { clearFocus(); deselect(); }, { two: true });
+    asp.map((o, j) => j).sort((x, y) => asp[x].orb - asp[y].orb).forEach(j => {
+      const o = asp[j];
+      const head = `<span class="nm">${aico(o.type)}${gl(o.a)} ${nm(o.a)} ${o.type} ${gl(o.b)} ${nm(o.b)}</span><span></span>`;
+      const text = RD.aspects[`${o.a}|${o.type}|${o.b}`] || `${where(o.a)}, ${o.type} ${where(o.b)}. ${ASPECT_P[o.type]}`;
+      const body = `${paras(text)}<p class="meta">${where(o.a)} · ${o.type} · ${where(o.b)}</p>`;
+      addItem(list, "a:" + j, head, body, () => aspShow(j), { two: true });
+    });
+    document.getElementById("nAsp").textContent = asp.length;
+  }
+
+  // signs: the procession, Aries to Pisces
+  {
+    const list = document.getElementById("listSigns");
+    SIGNS.forEach((s, i) => {
+      const st = STORY[i], el = ["Fire", "Earth", "Air", "Water"][i % 4], mode = ["cardinal", "fixed", "mutable"][i % 3];
+      if (i % 3 === 0) { const A = ACTS[st.act], h = document.createElement("div"); h.className = "act"; h.innerHTML = `<div style="color:${A.col}"><span>Act ${A.n}</span>${st.act}</div><p>${A.sum}</p>`; list.appendChild(h); }
+      const held = Object.keys(pts).filter(k => signOf(pts[k].p.lon) === i);
+      const head = `<span class="nm"><span class="zg">${ZG[i]}</span>${s}</span><span class="where">${held.length ? held.map(k => `${gl(k)} ${nm(k)}`).join(", ") : st.figure}</span>`;
+      const body = `<p class="lead">${st.line}</p>
+        ${RD.signs[s] ? paras(RD.signs[s]) : held.length ? "" : `<p>Nothing in ${s} in {{your}} chart.</p>`}
+        <div><span class="tag">Across the traditions</span>${st.trad}</div>
+        <p class="meta">${st.figure} · ${el} · ${mode} · ${st.season} · Act ${ACTS[st.act].n}, ${st.act}</p>
+        <p class="xtra sid-part">Sidereal ${s} begins ${AY.toFixed(1)}° later, at ${fmtLon(i * 30 + AY)}, because the equinox has slowly drifted against the stars.</p>
+        ${i === 11 ? `<p class="lead">${RETURN_LINE}</p>` : ""}`;
+      addItem(list, "s:" + i, head, body, () => focusSign(i));
+    });
+  }
+
+  // about the data: what is checked, what is calculated, what is interpretation
+  {
+    const jpl = DATA.jpl || {}, rows = Object.entries(jpl).filter(([, v]) => v && v.lon != null);
+    const max = f => rows.length ? Math.max(...rows.map(([, v]) => Math.abs(v[f] || 0))) : null;
+    const table = rows.length ? `<table class="jpl"><tr><th>Body</th><th>Position</th><th>Height</th><th>Distance</th></tr>${rows.map(([k, v]) => `<tr><td>${gl(k)} ${k}</td><td>${arcsec(v.lon)}</td><td>${arcsec(v.lat)}</td><td>${v.dist_km == null ? "–" : Math.abs(v.dist_km) < 1 ? "<1 km" : Math.round(Math.abs(v.dist_km)).toLocaleString("en-US") + " km"}</td></tr>`).join("")}</table>` : "";
+    document.getElementById("about").innerHTML = `
+      <p>The Sun, Moon, planets and Chiron were calculated with the Swiss Ephemeris, which is built on NASA's own planetary data, and then checked one by one against NASA JPL Horizons for the exact moment of birth.${rows.length ? ` The biggest difference anywhere is ${arcsec(max("lon"))}. An arcsecond is a 3,600th of a degree, roughly a coin seen from four kilometers away, so for reading a chart the positions are exact.` : ""}</p>
+      ${table}
+      <p>The Ascendant, Midheaven and houses are worked out from the birth time and place, using Placidus houses. The Nodes and Lilith are points on the Moon's orbit rather than objects in the sky. All of these are only as accurate as the recorded birth time.</p>
+      <p>The real constellations use the official IAU boundaries, set for the sky on {{your}} birth date, which is why Ophiuchus shows up between Scorpius and Sagittarius. The star figures come from the d3-celestial star charts. The sidereal signs use the Lahiri ayanamsa, a shift of ${AY.toFixed(2)}°.</p>
+      <p>The dragon is drawn, laid along the real line of the Nodes, and the ouroboros carries the procession from Aries to Pisces.</p>
+      <p>The readings follow the meanings of the Western astrological tradition. NASA can confirm where everything was. What it means is the astrology.</p>`;
+  }
+
+  // dragon size: rebuild it in place and keep whatever light is showing
+  const sizeBtns = document.querySelectorAll("#dragonSize button");
+  const markSize = () => sizeBtns.forEach(b => { const on = (b.dataset.fit === "1") === DRAGON_FIT; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  sizeBtns.forEach(b => b.addEventListener("click", () => { const fit = b.dataset.fit === "1"; if (fit === DRAGON_FIT) return; DRAGON_FIT = fit; buildDragon(); setDragonLight(dragonFocus); markSize(); }));
+  markSize();
+  document.getElementById("resetView").addEventListener("click", () => { closeItem(); clearFocus(); deselect(); flyTo(START); });
+
+  // extrusion animation on load: flat chart grows into the crystal
+  let anim = reduce ? null : { t0: performance.now() + 600, dur: 3200 };
+  if (reduce) { T = 1; ex.value = 100; exVal.textContent = "100%"; }
+  layout();
+  applyOrb(); setDragonLight(null);
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!renderer || !w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (composer) { [composer, finalComposer].forEach(c => { c.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); c.setSize(w, h); }); }
+  }
+  window.addEventListener("resize", resize); resize();
+
+  function frame(now) {
+    if (anim) {
+      const k = Math.min(1, Math.max(0, (now - anim.t0) / anim.dur));
+      T = k; ex.value = Math.round(k * 100); exVal.textContent = ex.value + "%"; layout();
+      if (k >= 1) anim = null;
+    }
+    if (camAnim) {
+      const k = Math.min(1, (now - camAnim.t0) / camAnim.dur); camera.position.lerpVectors(camAnim.from, camAnim.to, ease(k));
+      if (controls && camAnim.tTo) controls.target.lerpVectors(camAnim.tFrom, camAnim.tTo, ease(k));
+      if (k >= 1) camAnim = null;
+    }
+    const pulse = 0.5 + 0.5 * Math.sin(now / 520);
+    glow.scale.setScalar(2.1 + 0.9 * pulse); glow.material.opacity = 0.75 + 0.25 * pulse;
+    beam.material.opacity = 0.22 + 0.25 * pulse;
+    movePulse(now);
+    tickDragon(now);
+    if (!reduce) spinners.forEach(([m, sp]) => { m.rotation.y = now / 1000 * sp; });
+    if (controls) controls.update();
+    declutter();
+    if (renderer) { if (composer && finalComposer && glowOn()) renderGlow(); else renderer.render(scene, camera); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

@@ -64,9 +64,10 @@ for p_ in sorted(pats, key=lambda p_: order_.index(p_[0])):
     k_ = (p_[0], frozenset(p_[2])) if p_[0] == "Cradle" else (p_[0], p_[1])
     if k_ not in seen_: seen_.add(k_); uniq_.append(p_)
 r["patterns"] = uniq_
-ids = {"Sun": swe.SUN, "Moon": swe.MOON, "Mercury": swe.MERCURY, "Venus": swe.VENUS, "Mars": swe.MARS, "Jupiter": swe.JUPITER, "Saturn": swe.SATURN, "Uranus": swe.URANUS, "Neptune": swe.NEPTUNE, "Pluto": swe.PLUTO, "Chiron": swe.CHIRON, "North Node": swe.TRUE_NODE, "Lilith": swe.MEAN_APOG}
+ids = {"Sun": swe.SUN, "Moon": swe.MOON, "Mercury": swe.MERCURY, "Venus": swe.VENUS, "Mars": swe.MARS, "Jupiter": swe.JUPITER, "Saturn": swe.SATURN, "Uranus": swe.URANUS, "Neptune": swe.NEPTUNE, "Pluto": swe.PLUTO, "Chiron": swe.CHIRON, "North Node": swe.TRUE_NODE, "Lilith": swe.MEAN_APOG, "Ceres": swe.CERES, "Pallas": swe.PALLAS, "Juno": swe.JUNO, "Vesta": swe.VESTA}
+ASTEROIDS = ["Ceres", "Pallas", "Juno", "Vesta", "Eros"]
 # NASA JPL Horizons check: geocentric apparent ecliptic longitude, latitude and distance (only the anonymous timestamp is sent)
-HZ = {"Sun": "10", "Moon": "301", "Mercury": "199", "Venus": "299", "Mars": "499", "Jupiter": "599", "Saturn": "699", "Uranus": "799", "Neptune": "899", "Pluto": "999", "Chiron": "2060;"}
+HZ = {"Sun": "10", "Moon": "301", "Mercury": "199", "Venus": "299", "Mars": "499", "Jupiter": "599", "Saturn": "699", "Uranus": "799", "Neptune": "899", "Pluto": "999", "Chiron": "2060;", "Ceres": "1;", "Pallas": "2;", "Juno": "3;", "Vesta": "4;"}
 diffs = {}
 for b, cmd in HZ.items():
     q = urllib.parse.urlencode({"format": "json", "COMMAND": f"'{cmd}'", "OBJ_DATA": "'NO'", "MAKE_EPHEM": "'YES'", "EPHEM_TYPE": "'OBSERVER'", "CENTER": "'500@399'", "TLIST": f"'{jd:.9f}'", "TIME_TYPE": "'UT'", "QUANTITIES": "'20,31'", "CSV_FORMAT": "'YES'"})
@@ -88,16 +89,35 @@ for i in range(1, len(lons)):
 segs.append([fix(cur), float(lons[start]), 360.0])
 if segs[0][0] == segs[-1][0] and len(segs) > 1: segs[0] = [segs[0][0], segs[-1][1] - 360, segs[0][2]]; segs.pop()
 con = lambda lo, la: fix(get_constellation(SkyCoord(lon=lo * u.deg, lat=la * u.deg, frame=fr), short_name=False))
+cusps, ascmc = swe.houses_ex(jd, lat, lon, b"P")
+CUSPS = list(cusps)[:12]
+AY = r["ayanamsa_lahiri"]
 bodies = []
 for b, bid in ids.items():
     x = swe.calc_ut(jd, bid, swe.FLG_SWIEPH | swe.FLG_SPEED)[0]
     T, S = L["tropical"]["bodies"][b], L["lahiri"]["bodies"][b]
     bodies.append(dict(name=b, lon=round(x[0], 4), lat=round(x[1], 4), dist=round(x[2], 6) if b not in ("North Node", "Lilith") else None, retro=x[3] < 0,
-                       trop=T["text"], sid=S["text"], house=T["placidus"], constellation=con(x[0], x[1]), dignity=T["dignity"]))
-cusps, ascmc = swe.houses_ex(jd, lat, lon, b"P")
+                       trop=T["text"], sid=S["text"], house=T["placidus"], constellation=con(x[0], x[1]), dignity=T["dignity"], kind="asteroid" if b in ASTEROIDS else "body"))
+# Eros: the Swiss Ephemeris needs a separate file for it, so its position is taken straight from NASA JPL Horizons
+def horizons_lld(cmd, t_jd):
+    q = urllib.parse.urlencode({"format": "json", "COMMAND": f"'{cmd}'", "OBJ_DATA": "'NO'", "MAKE_EPHEM": "'YES'", "EPHEM_TYPE": "'OBSERVER'", "CENTER": "'500@399'", "TLIST": f"'{t_jd:.9f}'", "TIME_TYPE": "'UT'", "QUANTITIES": "'20,31'", "CSV_FORMAT": "'YES'"})
+    txt = json.loads(urllib.request.urlopen("https://ssd.jpl.nasa.gov/api/horizons.api?" + q, timeout=60).read())["result"]
+    row = [x.strip() for x in txt.split("$$SOE")[1].split("$$EOE")[0].strip().split(",") if x.strip()]
+    return float(row[-2]), float(row[-1]), float(row[-4])
+try:
+    elon, elat, edist = horizons_lld("433;", jd); elon2 = horizons_lld("433;", jd + 0.05)[0]
+    bodies.append(dict(name="Eros", lon=round(elon, 4), lat=round(elat, 4), dist=round(edist, 6), retro=C.circ(elon2, elon) < 0, trop=C.fmt(elon), sid=C.fmt(elon - AY),
+                       house=C.house_by_cusps(elon, CUSPS), constellation=con(elon, elat), dignity=[], kind="asteroid", source="jpl"))
+except Exception as e:
+    print("Eros: NASA JPL Horizons did not answer, so Eros is left out of this build.")
 angles = [dict(name="Ascendant", lon=round(ascmc[0], 4), trop=L["tropical"]["asc"], sid=L["lahiri"]["asc"], constellation=con(ascmc[0], 0)),
           dict(name="Midheaven", lon=round(ascmc[1], 4), trop=L["tropical"]["mc"], sid=L["lahiri"]["mc"], constellation=con(ascmc[1], 0))]
+dsc, ic = (ascmc[0] + 180) % 360, (ascmc[1] + 180) % 360
+angles += [dict(name="Descendant", lon=round(dsc, 4), trop=C.fmt(dsc), sid=C.fmt(dsc - AY), constellation=con(dsc, 0)),
+           dict(name="Imum Coeli", lon=round(ic, 4), trop=C.fmt(ic), sid=C.fmt(ic - AY), constellation=con(ic, 0))]
 nn = next(b for b in bodies if b["name"] == "North Node"); snl = (nn["lon"] + 180) % 360
+bodies.insert([b["name"] for b in bodies].index("Lilith"), dict(name="South Node", lon=round(snl, 4), lat=round(-nn["lat"], 4), dist=None, retro=nn["retro"], trop=C.fmt(snl), sid=C.fmt(snl - AY),
+                house=C.house_by_cusps(snl, CUSPS), constellation=con(snl, -nn["lat"]), dignity=[], kind="body"))
 figs = {}
 NAMES = {"Ari": "Aries", "Tau": "Taurus", "Gem": "Gemini", "Cnc": "Cancer", "Leo": "Leo", "Vir": "Virgo", "Lib": "Libra", "Sco": "Scorpius", "Oph": "Ophiuchus", "Sgr": "Sagittarius", "Cap": "Capricornus", "Aqr": "Aquarius", "Psc": "Pisces"}
 for f in json.load(open(os.path.join(ASSETS, "constellations.lines.json")))["features"]:
@@ -139,12 +159,18 @@ json.dump(summary, open(f"{D}/summary.json", "w"), indent=1, default=str, ensure
 S_ = C.SIGNS
 ri = {"who": A.name if not A.own else "the reader (the page owner; write in second person 'you')", "birth": data["birth"], "placements": [], "angles": [], "house_cusps": [], "aspects": [], "patterns": []}
 for b in data["bodies"]:
-    ri["placements"].append(dict(name=b["name"], tropical=b["trop"], house=b["house"], retrograde=b["retro"] and b["name"] != "North Node", dignity=b["dignity"]))
-ri["placements"].append(dict(name="South Node", tropical=f'{data["south_node"]["lon"] % 30:.0f}° ' + S_[int(data["south_node"]["lon"] // 30)], note="always opposite the North Node"))
+    ri["placements"].append(dict(name=b["name"], tropical=b["trop"], house=b["house"], retrograde=b["retro"] and b["name"] not in ("North Node", "South Node"), dignity=b["dignity"], kind=b.get("kind", "body")))
 ri["angles"] = [dict(name=a["name"], tropical=a["trop"]) for a in data["angles"]]
 ri["house_cusps"] = [f"House {i + 1}: {int(c % 30)}° {S_[int(c // 30)]}" for i, c in enumerate(data["cusps"])]
 ri["aspects"] = [dict(key=f"{a}|{t}|{b}", a=a, type=t, b=b, orb=o) for a, t, b, o in data["aspects"]]
 ri["patterns"] = [dict(index=i, type=p[0], description=p[1], members=p[2]) for i, p in enumerate(data["patterns"])]
+TR_ = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"]; MOD_ = {7: "Pluto", 10: "Uranus", 11: "Neptune"}
+at_ = {b["name"]: (b["trop"], b["house"]) for b in data["bodies"]}
+for i, c in enumerate(data["cusps"]):
+    sg = int(c // 30); h = dict(house=i + 1, cusp=f"{int(c % 30)}° {S_[sg]}", sign=S_[sg], ruler=TR_[sg], ruler_in=f"{at_[TR_[sg]][0]}, house {at_[TR_[sg]][1]}")
+    if sg in MOD_: h["modern_ruler"] = MOD_[sg]; h["modern_ruler_in"] = f"{at_[MOD_[sg]][0]}, house {at_[MOD_[sg]][1]}"
+    h["planets_inside"] = [b["name"] for b in data["bodies"] if b["house"] == i + 1]
+    ri.setdefault("houses", []).append(h)
 json.dump(ri, open(f"{D}/reading_input.json", "w"), indent=1, ensure_ascii=False)
 ok = {k: v for k, v in diffs.items() if v}
 print(f"Built {D}/page.html  (reading baked in: {os.path.exists(f'{D}/reading.json')})")

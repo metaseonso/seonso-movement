@@ -111,6 +111,7 @@ body.no-sid .sid-part, body.no-cons .stars-part { display: none; }
 .item-h .where { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item-h .chev { color: var(--muted); width: 6px; height: 6px; }
 .item.nn .nm { color: var(--node); }
+.grp { padding: 10px 6px 2px; font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: #b9a8ff; }
 .act { padding: 12px 6px 4px; }
 .act div { display: flex; align-items: baseline; gap: 8px; font-family: var(--display); font-size: 0.9rem; font-weight: 600; }
 .act p { margin: 2px 0 0; font-size: 0.76rem; color: #c3c6e4; }
@@ -118,6 +119,16 @@ body.no-sid .sid-part, body.no-cons .stars-part { display: none; }
 .body { display: flex; flex-direction: column; gap: 9px; padding: 2px 10px 14px; font-size: 0.8rem; line-height: 1.5; }
 .body p { margin: 0; }
 .body .lead { font-size: 0.88rem; line-height: 1.6; color: #f1f2ff; }
+.part { display: flex; flex-direction: column; gap: 6px; }
+.part + .part { border-top: 1px solid #23284a; padding-top: 10px; }
+.part > .tag { color: #b9a8ff; }
+.parts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.parts dt { font-weight: 600; color: #f1f2ff; }
+.parts dd { margin: 0; color: #c3c6e4; }
+.parts .tg { color: #e9dcc0; }
+.parts dt.tg { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 3px; }
+.body .here { font-size: 0.78rem; font-weight: 600; color: #e9dcc0; }
+.item-h .none { color: #8a8eb2; font-style: italic; }
 .body .meta { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.02em; color: var(--muted); }
 .body .check { font-size: 0.74rem; color: #9fd9c2; }
 #info .hint-line { display: block; margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
@@ -178,6 +189,10 @@ body.no-sid .sid-part, body.no-cons .stars-part { display: none; }
       <section class="sec open">
         <button class="sec-h" type="button" aria-expanded="true"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4"/><ellipse cx="8" cy="8" rx="7.2" ry="2.4" transform="rotate(-20 8 8)"/></svg>Planets &amp; points<span class="n" id="nPlanets"></span><i class="chev"></i></button>
         <div class="drawer"><div class="in"><div class="sec-b" id="listPlanets"></div></div></div>
+      </section>
+      <section class="sec">
+        <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5V13h-11Z"/><path d="M6.5 13V9.5h3V13"/></svg>Houses<span class="n">12</span><i class="chev"></i></button>
+        <div class="drawer"><div class="in"><div class="sec-b" id="listHouses"><p class="note">The houses are the twelve areas of life, counted from the eastern horizon at the moment of birth. Each takes its color from the sign on its cusp and from its ruler, and the planets inside bring it to life.</p></div></div></div>
       </section>
       <section class="sec">
         <button class="sec-h" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 13.5 12.5H2.5Z"/><circle cx="8" cy="2.5" r="1.3" class="f"/><circle cx="13.5" cy="12.5" r="1.3" class="f"/><circle cx="2.5" cy="12.5" r="1.3" class="f"/></svg>Geometry<span class="n" id="nGeo"></span><i class="chev"></i></button>
@@ -249,8 +264,13 @@ const EARTH_DAY = "__EDAY__", EARTH_NIGHT = "__ENIGHT__";
 const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__DDUST__", DRAGON_HX = __DHX__, DRAGON_TX = __DTX__; // traced dragon: head and tail tip along the spine
 (function () {
   const SIGNS = DATA.signs;
-  const GLYPH = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇", Chiron: "⚷", "North Node": "☊", Lilith: "⚸", Ascendant: "AC", Midheaven: "MC" };
-  const COLOR = { Sun: 0xffc861, Moon: 0xdfe3ff, Mercury: 0xb8f0ff, Venus: 0xff9fd2, Mars: 0xff6a5a, Jupiter: 0xffb07a, Saturn: 0xd8c48a, Uranus: 0x7ff0e6, Neptune: 0x6f9bff, Pluto: 0xc08cff, Chiron: 0x9be38a, Lilith: 0xb0a4c8, Ascendant: 0xffffff, Midheaven: 0xffffff };
+  const GLYPH = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇", Chiron: "⚷", "North Node": "☊", "South Node": "☋", Ceres: "⚳", Pallas: "⚴", Juno: "⚵", Vesta: "⚶", Descendant: "DC", "Imum Coeli": "IC", Lilith: "⚸", Ascendant: "AC", Midheaven: "MC" };
+  const COLOR = { Sun: 0xffc861, Moon: 0xdfe3ff, Mercury: 0xb8f0ff, Venus: 0xff9fd2, Mars: 0xff6a5a, Jupiter: 0xffb07a, Saturn: 0xd8c48a, Uranus: 0x7ff0e6, Neptune: 0x6f9bff, Pluto: 0xc08cff, Chiron: 0x9be38a, Lilith: 0xb0a4c8, Ascendant: 0xffffff, Midheaven: 0xffffff, "South Node": 0xc9a55a, Ceres: 0xd8c08a, Pallas: 0xa9c3d6, Juno: 0xe7a6cf, Vesta: 0xf0b27a, Eros: 0xff7f9e, Descendant: 0xffffff, "Imum Coeli": 0xffffff };
+  const ANGLE_KEY = { Ascendant: "Asc", Midheaven: "MC", Descendant: "DC", "Imum Coeli": "IC" };
+  const KEY_NAME = { Asc: "Ascendant", MC: "Midheaven", DC: "Descendant", IC: "Imum Coeli" };
+  const ASTEROIDS = ["Ceres", "Pallas", "Juno", "Vesta", "Eros"];
+  const PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+  const KIND_OF = k => ASTEROIDS.includes(k) ? "asteroid" : k === "Chiron" ? "minor body" : KEY_NAME[k] ? "angle" : "calculated point";
   const ASPECT = { conjunction: [0xffd36b, "0°"], opposition: [0xff5fa8, "180°"], square: [0xff5b5b, "90°"], trine: [0x4fe0a0, "120°"], sextile: [0x5fb2ff, "60°"], quincunx: [0x9a9cc0, "150°"] };
   const ELEMENT_COL = [0xff8a5c, 0xc9a86a, 0x8fa2ff, 0x58c6d8];
   // The procession. `line` is the story, one sentence per sign in the same shape (Seonso's narrative, refined and locked). `trad` gathers what the traditions add:
@@ -269,6 +289,16 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     {"line": "Rain falls on the mountain, and carries its memory down.", "season": "Midwinter", "act": "Winter", "figure": "the Water-Bearer", "trad": "Babylon called this figure the Great One, a god pouring streams of water from a jar. Imbolc, 1 February, was the feast of Brigid and her holy wells, when the thaw begins. Manilius gives it to Juno, whom the old writers took for the air, where the rain falls from."},
     {"line": "Every river reaches the ocean, and all becomes one.", "season": "Late winter", "act": "Winter", "figure": "the Fishes", "trad": "Babylon saw two fish tied together by a cord, two lives joined in one sea. The Anthesteria in Athens opened the new wine and let the spirits of the dead walk for a day before sending them away. Manilius gives the Fishes to Neptune, god of the sea."}
   ];
+  // The houses' background, the same for every chart: the Hellenistic name, the medieval word (Vita, Lucrum, Fratres, Genitor, Nati,
+  // Valetudo, Uxor, Mors, Pietas, Regnum, Benefacta, Carcer), and the planet that has its joy there.
+  const HOUSE_TRAD = ["The Greeks called it the Hour-Marker, the horoskopos, the degree rising at the moment of birth, and the whole chart is named after it. The medieval word is Vita, life. Mercury has its joy here.", "Hellenistic astrologers called it the Gate of Hades, the place just below the rising horizon, and read it for livelihood. The medieval word is Lucrum, gain.", "The Greeks called it the Goddess, and the Moon has its joy here. The medieval word is Fratres, brothers and sisters, and with them neighbors, letters and short journeys.", "The Greeks called it the Subterranean Pivot, the lowest point of the sky, below the earth at birth. The medieval word is Genitor, the father, and with him the family line, the land and how things end.", "The Greeks called it Good Fortune, and Venus has its joy here. The medieval word is Nati, children, and with them pleasure, gifts and play.", "The Greeks called it Bad Fortune, and Mars has its joy here. The medieval word is Valetudo, health, and with it illness, daily labor and those who serve.", "The Greeks called it the Setting Pivot, where the planets go down in the west. The medieval word is Uxor, the spouse, and with it partners, contracts and open rivals.", "The Greeks called it the Idle Place, a house that cannot see the rising degree. The medieval word is Mors, death, and with it inheritance, debts and what is shared with others.", "The Greeks called it the God, and the Sun has its joy here. The medieval word is Pietas, devotion, and with it long journeys, learning, law and dreams.", "The Greeks called it the Midheaven, the highest point of the sky at birth. The medieval word is Regnum, the kingdom, and with it work, honor and reputation.", "The Greeks called it the Good Spirit, and Jupiter has its joy here. The medieval word is Benefacta, good deeds, and with them friends, allies and hopes.", "The Greeks called it the Bad Spirit, and Saturn has its joy here. The medieval word is Carcer, the prison, and with it hidden enemies, sorrow and retreat. Modern astrologers read it as the unconscious."];
+  const HOUSE_KIND = ["angular", "succedent", "cadent"];
+  // Every drawer has three parts: how it's built (the parts and their plain meanings, then what they add up to),
+  // an example of how a read can be formed for this person (not a verdict), and the traditions. KEYS are the plain meanings of the parts; TRAD2 the planets', aspects' and shapes' traditions.
+  const KEYS = {"planet": {"Sun": "identity and vitality", "Moon": "feelings and needs", "Mercury": "mind and speech", "Venus": "love and values", "Mars": "drive and action", "Jupiter": "growth and faith", "Saturn": "structure and limits", "Uranus": "change and freedom", "Neptune": "dreams and intuition", "Pluto": "power and transformation", "Chiron": "the wound that becomes a gift", "North Node": "the direction of growth", "Lilith": "the untamed self", "Asc": "the first impression and the body", "MC": "the public path and calling", "South Node": "what comes naturally, the past to release", "DC": "partners and what we meet in others", "IC": "roots, home and private foundations", "Ceres": "nurture, food and the cycle of loss and return", "Pallas": "wisdom, strategy and seeing patterns", "Juno": "commitment and partnership", "Vesta": "devotion and the sacred flame", "Eros": "desire and passionate attraction"}, "sign": ["bold and quick to start", "steady, sensual and patient", "curious, talkative and restless", "protective and nurturing", "warm, proud and expressive", "precise, useful and self-critical", "fair, relational and diplomatic", "intense, private, all or nothing", "free, searching and hopeful", "serious, ambitious and patient", "independent, inventive and communal", "soft, intuitive and boundless"], "house": ["self, body and beginnings", "money, belongings and self-worth", "talk, siblings and daily surroundings", "home, family and roots", "creativity, romance and children", "daily work, health and routine", "partnership and open rivals", "intimacy, shared resources and crisis", "travel, belief and higher learning", "career and public life", "friends, groups and hopes", "solitude and what stays hidden"], "aspect": {"conjunction": "fused, acting as one", "opposition": "facing each other, seeking balance", "square": "friction that forces action", "trine": "easy flow, a natural talent", "sextile": "an opening that rewards effort", "quincunx": "an awkward fit that needs adjusting"}, "shape": {"T-square": "tension that drives action through one point", "Grand Trine": "a closed circle of ease", "Grand Cross": "pressure from four sides", "Yod": "a pointed task that needs adjusting", "Kite": "talent given a direction", "Wedge": "an opposition with a release", "Minor Grand Trine": "a small, focused gift", "Mystic Rectangle": "tension held in a supportive frame", "Cradle": "tension held and supported", "Stellium": "concentrated focus"}, "element": {"Fire": "spirit and action", "Earth": "the physical and practical", "Air": "mind and connection", "Water": "feeling and instinct"}, "mode": {"Cardinal": "begins the season", "Fixed": "holds the season", "Mutable": "turns the season toward the next"}, "sign_together": ["The urge to begin, to go first and break new ground.", "The will to hold, build and enjoy what lasts.", "A restless mind that connects, compares and passes things on.", "The instinct to shelter, feed and belong.", "The heart that shines, leads and wants to be seen.", "Care that sorts, refines and makes things work.", "The drive to relate, weigh and bring things into balance.", "Depth that commits fully and transforms what it holds.", "The fire that seeks, aims and moves toward meaning.", "Patience that climbs, organizes and builds to last.", "The mind that stands apart in order to serve the whole.", "Feeling that dissolves borders and joins everything."]};
+  const TRAD2 = {"planet": {"Sun": "Babylon called the Sun Shamash, god of justice, who sees everything by day. In Greek astrology it is the light of a day birth, ruler of Leo, exalted in Aries, with its joy in the 9th house, the house of the God. Sunday is its day.", "Moon": "Babylon's Moon god was Sin, whose months set the calendar. The Greeks made it the light of a night birth, ruler of Cancer, exalted in Taurus, with its joy in the 3rd house, the Goddess. Monday is its day.", "Mercury": "Babylon's Nabu, scribe of the gods, became the Greek Hermes, messenger and guide of souls. Mercury rules Gemini and Virgo, is exalted in Virgo, and has its joy in the 1st house. Wednesday, mercredi in French, is its day.", "Venus": "Babylon's Ishtar, the morning and evening star, became Aphrodite and Venus. Venus rules Taurus and Libra, is exalted in Pisces, and was called the lesser benefic, with its joy in the 5th house of Good Fortune. Friday, vendredi in French, is its day.", "Mars": "Babylon's Nergal, god of war and plague, became Ares and Mars. Mars rules Aries and Scorpio, is exalted in Capricorn, and was called the lesser malefic, with its joy in the 6th house. Tuesday, mardi in French, is its day.", "Jupiter": "Babylon's Marduk, king of the gods, became Zeus and Jupiter. Jupiter rules Sagittarius and Pisces, is exalted in Cancer, and was called the greater benefic, with its joy in the 11th house of the Good Spirit. Thursday, jeudi in French, is its day.", "Saturn": "Babylon linked this planet to Ninurta, and the Greeks to Kronos, lord of time and the harvest. Saturn rules Capricorn and Aquarius, is exalted in Libra, and was called the greater malefic, with its joy in the 12th house. Saturday is its day.", "Uranus": "Unknown to the ancients, Uranus was found by William Herschel in 1781, the first planet discovered with a telescope. Modern astrologers named it for the sky god, gave it rule of Aquarius, and read it as sudden change and invention.", "Neptune": "Neptune was found in 1846 by working out the pull on Uranus's orbit before anyone had seen it. Modern astrologers gave it rule of Pisces and read it as dreams, the sea and dissolving boundaries.", "Pluto": "Pluto was found in 1930 by Clyde Tombaugh and named for the lord of the underworld. Modern astrologers gave it rule of Scorpio and read it as power, death and renewal. Astronomers reclassified it as a dwarf planet in 2006, and astrologers kept it.", "Chiron": "Chiron was found in 1977 by Charles Kowal, orbiting between Saturn and Uranus, and named for the wise centaur who taught heroes and healed others but could not heal his own wound. Astrologers have read it since as the wounded healer.", "North Node": "Babylonian and Greek astronomers knew the nodes as the places where eclipses happen. Medieval Western astrology called them the Dragon's Head and the Dragon's Tail, Caput and Cauda Draconis, and read the head as increase and the tail as release.", "Lilith": "Black Moon Lilith is the Moon's apogee, the farthest point of its orbit from Earth, taken into astrology in the 20th century. It is named for the Lilith of Jewish legend, the first wife who would not submit.", "Asc": "The Greeks called the rising degree the Hour-Marker, horoskopos, and the whole chart takes its name from it. The ruler of its sign became the ruler of the chart, the planet that steers the life.", "MC": "The Midheaven, mesouranema in Greek, is the highest point of the sky at birth. The Hellenistic astrologers read it for action, rank and the work a person becomes known for.", "South Node": "Babylonian and Greek astronomers knew the nodes as the places where eclipses happen. Medieval Western astrology called the South Node the Dragon's Tail, Cauda Draconis, and read it as release: what is already known and can be let go.", "DC": "The Greeks called it the Setting Pivot, the degree sinking below the western horizon at birth. It opens the 7th house of partners and open rivals, and it is always exactly opposite the Ascendant.", "IC": "Imum Coeli means the bottom of the sky, the point directly beneath the Earth at birth. The Greeks called it the Subterranean Pivot. It opens the 4th house of home and roots, and it is always exactly opposite the Midheaven.", "Ceres": "The first asteroid found, by Giuseppe Piazzi on 1 January 1801, and now classed as a dwarf planet. It is named for the Roman goddess of grain, whose daughter's yearly return brings the spring. Modern astrologers read it as nurture.", "Pallas": "Found by Heinrich Olbers in 1802 and named for Pallas Athena, goddess of wisdom, weaving and just war. Modern astrologers read it as intelligence, strategy and pattern.", "Juno": "Found by Karl Harding in 1804 and named for Juno, queen of the gods and guardian of marriage. Modern astrologers read it as committed partnership.", "Vesta": "Found by Heinrich Olbers in 1807, the brightest asteroid in the sky, and named for Vesta, keeper of the hearth fire the Vestal Virgins tended in Rome. Modern astrologers read it as focus and devotion.", "Eros": "Found in 1898 by Gustav Witt, the first asteroid known to pass close to Earth, and named for the god of desire. Modern astrologers read it as erotic attraction and what a person passionately wants."}, "aspect": {"conjunction": "Hellenistic astrologers spoke of planets assembling in one sign, their natures blended into one. Whether the blend helps depends on the planets. Two benefics together are easy, and a benefic beside a malefic tempers it.", "opposition": "One of the four aspects Ptolemy recognized, between signs directly across the zodiac, which share a mode and pair fire with air or earth with water. The ancients read it as confrontation, two planets facing each other across the sky.", "square": "One of the four aspects Ptolemy recognized, between signs three apart, which share a mode but have clashing elements. Tradition read it as struggle, a contest that forces something to move.", "trine": "One of the four aspects Ptolemy recognized, between signs four apart, which share an element. Ptolemy called it harmonious because the signs share a nature, and the groupings of fire, earth, air and water signs rest on it.", "sextile": "One of the four aspects Ptolemy recognized, between signs two apart, which pair fire with air or earth with water. Ptolemy counted it harmonious, but weaker than the trine.", "quincunx": "Not one of Ptolemy's aspects. The two signs share neither element nor mode, and in Hellenistic terms they cannot see each other. It entered Western practice later as a minor aspect, and modern astrology reads it as constant adjustment."}, "shape": {"T-square": "Named configurations like this one come from 20th-century astrology. The T-square is built from Ptolemy's square and opposition: two planets facing off, both squared by a third, the pressure gathering at the apex.", "Grand Trine": "Built from Ptolemy's trine three times over, usually within one element, so it echoes the ancient grouping of the fire, earth, air or water signs. Twentieth-century astrologers named it as a configuration.", "Grand Cross": "Two oppositions locked by four squares, usually across the four signs of one mode, the same cardinal, fixed or mutable groups the ancients used. The configuration was named in the 20th century.", "Yod": "A 20th-century configuration, also called the Finger of God, built from a sextile and two quincunxes. Astrologers read it as a special task or turning point that keeps asking for adjustment.", "Kite": "A 20th-century refinement of the Grand Trine. The opposition gives the closed triangle of ease an outlet and a direction.", "Wedge": "A 20th-century configuration in which an opposition is eased by a third planet that trines one end and sextiles the other.", "Minor Grand Trine": "A 20th-century configuration. One trine whose two ends are joined by a third planet in sextile to both, half the ease of a Grand Trine, held tight.", "Mystic Rectangle": "A 20th-century configuration of two oppositions held together by trines and sextiles, tension with a supportive frame.", "Cradle": "A 20th-century configuration in which an opposition is spanned by a chain of sextiles and held by trines, like a cradle beneath it.", "Stellium": "Ancient astrologers read a crowd of planets in one sign as that sign's themes concentrated. The Latin name satellitium, a guard of attendants, gave modern astrology its word stellium."}};
+  const TRAD_RULER = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"];
+  const MODERN_RULER = { 7: "Pluto", 10: "Uranus", 11: "Neptune" };
   // four acts, one per season; each runs beginning (cardinal), middle (fixed), turning (mutable)
   const ACTS = {
     Spring: { n: "I", col: "#9be38a", sum: "The fire is lit, the hearth is made, and people come together." },
@@ -398,6 +428,7 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     const l = label("Sidereal " + s, "#c7b8ff", 0.28); const a = phi(a0 + 15); l.position.set(8.35 * Math.cos(a), 0.3, -8.35 * Math.sin(a)); groups.sidereal.add(l);
   });
   // house cusps
+  const houseMesh = [];
   DATA.cusps.forEach((c, i) => {
     const a = phi(c); const ang = i === 0 || i === 3 || i === 6 || i === 9;
     const len = 6.1; const g = new THREE.CylinderGeometry(ang ? 0.03 : 0.015, ang ? 0.03 : 0.015, len, 6, 1, true);
@@ -405,6 +436,7 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     m.rotation.z = Math.PI / 2; m.rotation.y = a; const mid = 1.15 + len / 2; m.position.set(mid * Math.cos(a), 0, -mid * Math.sin(a));
     const names = { 0: " · the Ascendant", 3: " · the base of the chart", 6: " · the Descendant", 9: " · the Midheaven" };
     m.userData.info = { title: `${ordn(i + 1)} house${names[i] || ""}`, lines: [HOUSE_TIP[i], `Begins at ${fmtLon(c)}.`] };
+    m.userData.houseIndex = i; houseMesh[i] = m;
     groups.houses.add(m); pickables.push(m);
     const next = DATA.cusps[(i + 1) % 12]; let span = (next - c + 360) % 360;
     const l = label(String(i + 1), "#7f86c4", 0.34); const am = phi(c + span / 2); l.position.set(1.7 * Math.cos(am), 0.02, -1.7 * Math.sin(am)); groups.labels.add(l);
@@ -491,15 +523,17 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
       }
     };
   })();
-  const SIZE = { Sun: 0.36, Moon: 0.24, Mercury: 0.15, Venus: 0.19, Mars: 0.17, Jupiter: 0.27, Saturn: 0.24, Uranus: 0.2, Neptune: 0.2, Pluto: 0.13, Chiron: 0.12 };
+  const SIZE = { Ceres: 0.11, Pallas: 0.09, Juno: 0.08, Vesta: 0.09, Eros: 0.06, Sun: 0.36, Moon: 0.24, Mercury: 0.15, Venus: 0.19, Mars: 0.17, Jupiter: 0.27, Saturn: 0.24, Uranus: 0.2, Neptune: 0.2, Pluto: 0.13, Chiron: 0.12 };
   const SPIN = { Sun: 0.05, Moon: 0.02, Mercury: 0.03, Venus: -0.02, Mars: 0.12, Jupiter: 0.3, Saturn: 0.27, Uranus: -0.18, Neptune: 0.2, Pluto: -0.05, Chiron: 0.15 };
   const spinners = [];
   function bodyMesh(name, fallbackCol) {
     const r = SIZE[name] || 0.2;
+    if (ASTEROIDS.includes(name)) SURF[name] = SURF[name] || SURF.Chiron;
     if (!SURF[name]) return null;
     const tex = SURF[name]();
     let geo = new THREE.SphereGeometry(r, 48, 24);
-    if (name === "Chiron") { // a lumpy rock rather than a ball
+    if (name === "Eros") geo.scale(2.4, 1, 1); // Eros is a long, peanut-shaped rock
+    if (name === "Chiron" || ASTEROIDS.includes(name)) { // a lumpy rock rather than a ball
       const pa = geo.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + 0.22 * (Math.sin(v.x * 31) * Math.cos(v.y * 27) + Math.sin(v.z * 23 + v.x * 11)) * 0.5; v.multiplyScalar(k); pa.setXYZ(i, v.x, v.y, v.z); }
       geo.computeVertexNormals();
@@ -568,7 +602,7 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
   function addPoint(p, kind) {
     const isNode = p.name === "North Node";
     const col = isNode ? 0xffd36b : (COLOR[p.name] || 0xffffff);
-    const size = p.name === "Sun" ? 0.34 : p.name === "Moon" ? 0.24 : (kind === "angle" ? 0.12 : isNode ? 0.3 : 0.2);
+    const size = p.name === "Sun" ? 0.34 : p.name === "Moon" ? 0.24 : (kind === "angle" ? 0.12 : isNode ? 0.3 : p.name === "South Node" ? 0.18 : 0.2);
     const m = (kind === "body" && bodyMesh(p.name, col)) || new THREE.Mesh(new THREE.SphereGeometry(size, 24, 12), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: isNode ? 1.6 : 0.55, roughness: 0.4 }));
     m.userData.col = col;
     if (p.dist) p.crystalR = Math.max(2.0, Math.min(6.6, 2 + 1.1 * Math.log10(p.dist / 0.0025)));
@@ -577,16 +611,18 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     const DIG = { domicile: "In its home sign", exaltation: "Exalted in this sign", detriment: "In detriment", fall: "In fall" };
     lines.push(p.trop + (p.house ? ` · ${ordn(p.house)} house` : ""));
     if (isNode) lines.push(`The head of the dragon. The South Node, its tail, sits opposite at ${fmtLon(DATA.south_node.lon)}.`);
-    if (p.retro && !isNode) lines.push("Retrograde");
+    if (p.name === "South Node") lines.push("The tail of the dragon, always exactly opposite the North Node.");
+    if (ASTEROIDS.includes(p.name)) lines.push("Asteroid");
+    if (p.retro && !isNode && p.name !== "South Node") lines.push("Retrograde");
     (p.dignity || []).forEach(d => lines.push(DIG[d] || d));
     if (p.dist) lines.push(`${distText(p.dist)} from Earth`);
     lines.push(`In the sidereal zodiac: ${p.sid}`);
     lines.push(`The stars behind it: ${p.constellation}`);
     m.userData.info = { title: `${GLYPH[p.name] || ""} ${p.name}`.trim(), lines };
-    m.userData.bodyKey = p.name === "Ascendant" ? "Asc" : p.name === "Midheaven" ? "MC" : p.name;
+    m.userData.bodyKey = ANGLE_KEY[p.name] || p.name;
     groups.bodies.add(m); pickables.push(m);
-    const l = label(isNode ? "☊ North Node · dragon's head" : `${GLYPH[p.name] || ""} ${p.name}`, isNode ? "#ffd36b" : hex(col), isNode ? 0.64 : 0.52); groups.labels.add(l);
-    pts[p.name === "Ascendant" ? "Asc" : p.name === "Midheaven" ? "MC" : p.name] = { p, mesh: m, label: l };
+    const l = label(isNode ? "☊ North Node · dragon's head" : p.name === "South Node" ? "☋ South Node · dragon's tail" : `${GLYPH[p.name] || ""} ${p.name}`, isNode ? "#ffd36b" : hex(col), isNode ? 0.64 : ASTEROIDS.includes(p.name) ? 0.38 : p.name === "South Node" ? 0.46 : 0.52); groups.labels.add(l);
+    pts[ANGLE_KEY[p.name] || p.name] = { p, mesh: m, label: l };
   }
   DATA.bodies.forEach(b => addPoint(b, "body"));
   DATA.angles.forEach(a => addPoint(Object.assign({ lat: 0, dignity: [] }, a), "angle"));
@@ -597,9 +633,6 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
   glow.scale.set(2.4, 2.4, 1); groups.node.add(glow);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
   groups.node.add(beam);
-  const sn = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 8), new THREE.MeshStandardMaterial({ color: 0x8f7a45, emissive: 0x5a4a20, roughness: 0.5 }));
-  sn.userData.info = { title: "☋ South Node · the dragon's tail", lines: [fmtLon(DATA.south_node.lon), "Opposite the North Node. What comes naturally and is already known.", `The stars behind it: ${DATA.south_node.constellation}`] };
-  groups.node.add(sn); pickables.push(sn);
   beam.userData.info = pts["North Node"].mesh.userData.info;
   pickables.push(beam);
 
@@ -753,7 +786,7 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     const lonOf = (x, z) => { x -= XC; const wx = F.x * x + S.x * z, wz = F.z * x + S.z * z; return ((Math.atan2(-wz, wx) * 180 / Math.PI - 180 + ASC) % 360 + 360) % 360; };
     const dAng = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
     const inArc = (l, a, b) => { const span = ((b - a) % 360 + 360) % 360; return span <= 180 ? ((l - a) % 360 + 360) % 360 <= span : ((a - l) % 360 + 360) % 360 <= 360 - span; };
-    const BOOST = { Sun: 1.5, Moon: 1.2, "North Node": 1.1, Asc: 0.8, MC: 0.8, Lilith: 0.35 };
+    const BOOST = { Sun: 1.5, Moon: 1.2, "North Node": 1.1, "South Node": 0.6, Asc: 0.8, MC: 0.8, DC: 0.5, IC: 0.5, Lilith: 0.35, Ceres: 0.3, Pallas: 0.3, Juno: 0.3, Vesta: 0.3, Eros: 0.3 };
     const vivid = hx => { const c = new THREE.Color(hx), h = {}; c.getHSL(h); return c.setHSL(h.h, Math.max(0.75, h.s), 0.6); };
     const lights = () => Object.entries(pts).map(([k, o]) => ({ k, lon: o.p.lon, col: k === "Moon" ? new THREE.Color(0xe8ecff) : vivid(k === "North Node" ? 0xffd36b : (COLOR[o.p.name] || 0xffffff)), w: BOOST[k] || 0.75 }));
     const beamsOf = () => asp.filter(o => o.orb <= 6).map(o => ({ i: asp.indexOf(o), type: o.type, a: pts[o.a].p.lon, b: pts[o.b].p.lon, keys: [o.a, o.b], col: vivid(ASPECT[o.type][0]), w: 0.5 * (1 - o.orb / 8) }));
@@ -860,7 +893,7 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     const [col, ang] = ASPECT[type];
     const r = 0.012 + 0.03 * Math.max(0, 1 - orb / 8);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35 + 0.5 * Math.max(0, 1 - orb / 8) }));
-    const nm = x => x === "Asc" ? "Ascendant" : x === "MC" ? "Midheaven" : x;
+    const nm = x => KEY_NAME[x] || x;
     m.userData.info = { title: `${nm(a)} ${type} ${nm(b)}`, lines: [orb === tight ? "The closest aspect in {{your}} chart." : orb < 1 ? "Very close to exact, so it shows strongly." : orb < 3 ? "Close to exact." : "A looser connection."] };
     m.userData.aspId = asp.length; groups.aspects.add(m); pickables.push(m); asp.push({ m, a, b, type, orb });
   });
@@ -897,7 +930,6 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     sunLight.position.copy(pts.Sun.mesh.position);
     const nn = pts["North Node"].mesh.position;
     glow.position.copy(nn); beam.position.set(nn.x, nn.y, nn.z);
-    const snPos = nn.clone().multiplyScalar(-1); sn.position.copy(snPos);
     if (typeof updateBeams === "function") updateBeams();
     if (typeof geoCur !== "undefined" && geoCur != null) geoBuild();
   }
@@ -1034,11 +1066,11 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     setDragonLight({ keys: new Set(mem), asp: new Set(asp.map((o, j) => mem.includes(o.a) && mem.includes(o.b) ? j : -1).filter(j => j >= 0)) });
     asp.forEach(o => { if (mem.includes(o.a) && mem.includes(o.b)) o.m.material.opacity = Math.min(1, (o.m.material._fb || 0.5) * 2.4); });
     geoBuild();
-    info.innerHTML = html({ title: kind, lines: [mem.filter(k => pts[k]).map(k => k === "Asc" ? "Ascendant" : k === "MC" ? "Midheaven" : k).join(", ")] });
+    info.innerHTML = html({ title: kind, lines: [mem.filter(k => pts[k]).map(k => KEY_NAME[k] || k).join(", ")] });
   }
 
   // keep body labels from overlapping on screen
-  const LABEL_ORDER = ["North Node", "Sun", "Moon", "Asc", "MC", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "Chiron", "Lilith"];
+  const LABEL_ORDER = ["North Node", "Sun", "Moon", "Asc", "MC", "DC", "IC", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "South Node", "Chiron", "Lilith", "Ceres", "Pallas", "Juno", "Vesta", "Eros"];
   const _v = new THREE.Vector3();
   function declutter() {
     if (!groups.labels.visible || !renderer) return;
@@ -1141,7 +1173,14 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
   // ---------- side panel: sections and drawers ----------
   // READING holds the written interpretation for this chart (planets, aspects, patterns, signs, intro).
   // The short sentences below are only a fallback for a chart that has no written reading yet.
-  const RD = Object.assign({ planets: {}, aspects: {}, patterns: {}, signs: {} }, READING || {});
+  const RD = Object.assign({ planets: {}, aspects: {}, patterns: {}, signs: {}, houses: {}, together: {} }, READING || {});
+  const TG = Object.assign({ planets: {}, houses: {}, aspects: {}, patterns: {} }, RD.together || {});
+  // the three parts
+  const built = (parts, together) => `<div class="part"><span class="tag">How it's built</span><dl class="parts">${parts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}${together ? `<dt class="tg">Together</dt><dd class="tg">${together}</dd>` : ""}</dl></div>`;
+  const reading = html => `<div class="part"><span class="tag">Example of how a read can be formed</span>${html}</div>`;
+  const trads = text => text ? `<div class="part"><span class="tag">Across the traditions</span><p>${text}</p></div>` : "";
+  const pName = k => KEY_NAME[k] || k;
+  const pParts = k => { const p = pts[k].p, out = [[pName(k), KEYS.planet[k]], [`in ${SIGNS[signOf(p.lon)]}`, KEYS.sign[signOf(p.lon)]]]; if (p.house) out.push([`in the ${ordn(p.house)} house`, KEYS.house[p.house - 1]]); return out; };
   const PLANET_P = {
     Sun: "The Sun is the core of the person, what they're here to become and what makes them feel alive.",
     Moon: "The Moon is what a person needs to feel safe, and how they handle their feelings.",
@@ -1157,7 +1196,15 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     "North Node": "The North Node is the direction a person grows toward. The South Node, opposite it, is what already comes easily.",
     Lilith: "Lilith is the part of a person that refuses to be tamed or made small.",
     Asc: "The Ascendant is the first impression a person gives and the way they meet the world.",
-    MC: "The Midheaven is a person's public path, their career and reputation."
+    MC: "The Midheaven is a person's public path, their career and reputation.",
+    DC: "The Descendant is what a person seeks and meets in partners.",
+    IC: "The Imum Coeli is a person's roots, home and private foundation.",
+    "South Node": "The South Node is what already comes easily, the habits to release.",
+    Ceres: "Ceres is how a person nurtures and wants to be nurtured.",
+    Pallas: "Pallas is how a person thinks strategically and sees patterns.",
+    Juno: "Juno is what a person needs in committed partnership.",
+    Vesta: "Vesta is where a person's devotion and focus burn.",
+    Eros: "Eros is what a person passionately desires."
   };
   const SIGN_P = ["Aries makes it bold and quick to start.", "Taurus makes it steady, patient and attached to comfort.", "Gemini makes it curious, talkative and restless.", "Cancer makes it protective and tied to home and family.", "Leo makes it warm, proud and eager to be seen.", "Virgo makes it careful, useful and hard on itself.", "Libra makes it fair-minded and focused on other people.", "Scorpio makes it intense, private and all-or-nothing.", "Sagittarius makes it hungry for freedom and meaning.", "Capricorn makes it serious, ambitious and patient.", "Aquarius makes it independent and tuned to the group.", "Pisces makes it soft, intuitive and open to others."];
   const HOUSE_P = ["The first house is the self and the body.", "The second house is money, belongings and self-worth.", "The third house is talk, siblings and daily surroundings.", "The fourth house is home, family and roots.", "The fifth house is creativity, romance, play and children.", "The sixth house is daily work, health and routine.", "The seventh house is partnership.", "The eighth house is intimacy, shared money and crisis.", "The ninth house is travel, belief and higher learning.", "The tenth house is career and public life.", "The eleventh house is friends, groups and hopes.", "The twelfth house is solitude and what stays hidden."];
@@ -1174,8 +1221,8 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
     "Cradle": "An opposition bridged by two planets that sextile each other and trine the far ends.",
     "Stellium": "Three or more planets in one sign or house."
   };
-  const nm = k => k === "Asc" ? "Ascendant" : k === "MC" ? "Midheaven" : k;
-  const gl = k => k === "Asc" || k === "MC" || !GLYPH[nm(k)] ? "" : GLYPH[nm(k)] + "\uFE0E";
+  const nm = k => KEY_NAME[k] || k;
+  const gl = k => KEY_NAME[k] || !GLYPH[nm(k)] ? "" : GLYPH[nm(k)] + "\uFE0E";
   const ZG = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"].map(g => g + "\uFE0E");
   const ico = (inner, color) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"${color ? ` style="color:${color}"` : ""}>${inner}</svg>`;
   // point on a 6-unit circle at a chart angle, for the little geometry diagrams
@@ -1243,7 +1290,7 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
   function pickClick(o) {
     if (!o) return;
     const d = o.userData;
-    const id = d.bodyKey && items["p:" + d.bodyKey] ? "p:" + d.bodyKey : d.signIndex !== undefined ? "s:" + d.signIndex : d.aspId !== undefined ? "a:" + d.aspId : null;
+    const id = d.bodyKey && items["p:" + d.bodyKey] ? "p:" + d.bodyKey : d.signIndex !== undefined ? "s:" + d.signIndex : d.houseIndex !== undefined ? "h:" + d.houseIndex : d.aspId !== undefined ? "a:" + d.aspId : null;
     if (id) { if (openId !== id) toggleItem(id, true); return; }
     closeItem(); select(o); handleFocus(o);
   }
@@ -1251,29 +1298,37 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
   // planets and points
   {
     const list = document.getElementById("listPlanets");
-    const keys = DATA.bodies.map(b => b.name).concat(["Asc", "MC"]);
+    // grouped so nothing reads as missing: planets, the four angles, the two nodes, then Chiron, Lilith and the asteroids
+    const GROUPS = [["The planets", ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]], ["The four angles", ["Asc", "DC", "MC", "IC"]],
+                    ["The nodes", ["North Node", "South Node"]], ["Chiron, Lilith and the asteroids", ["Chiron", "Lilith", "Ceres", "Pallas", "Juno", "Vesta", "Eros"]]];
+    const keys = [];
     const jpl = DATA.jpl || {};
-    keys.forEach(k => {
+    GROUPS.forEach(([title, ks]) => { ks = ks.filter(k => pts[k]); if (!ks.length) return; const h = document.createElement("div"); h.className = "grp"; h.textContent = title; list.appendChild(h); keys.push(...ks); ks.forEach(k => planetItem(k)); });
+    function planetItem(k) {
       const o = pts[k], p = o.p, si = signOf(p.lon), sign = SIGNS[si];
       const head = `<span class="nm">${gl(k)} ${nm(k)}</span><span class="where">${p.trop.split(" ")[0]} ${sign}${p.house ? ` · ${ord(p.house)} house` : ""}</span>`;
       const text = RD.planets[k] || [PLANET_P[k], SIGN_P[si], p.house ? HOUSE_P[p.house - 1] : ""].join(" ");
-      const meta = [p.trop, p.house ? `${ord(p.house)} house` : "", p.retro && k !== "North Node" ? "retrograde" : "", ...(p.dignity || []), p.dist ? `${distText(p.dist)} from Earth` : ""].filter(Boolean).join(" · ");
+      const meta = [p.trop, p.house ? `${ord(p.house)} house` : "", p.retro && k !== "North Node" && k !== "South Node" ? "retrograde" : "", ...(p.dignity || []), p.dist ? `${distText(p.dist)} from Earth` : ""].filter(Boolean).join(" · ");
       const mine = asp.map((a, j) => [a, j]).filter(([a]) => a.a === k || a.b === k).sort((x, y) => x[0].orb - y[0].orb);
       const chips = mine.map(([a, j]) => { const other = a.a === k ? a.b : a.a; return `<button type="button" data-asp="${j}">${aico(a.type)}${a.type} ${gl(other)} ${nm(other)}</button>`; }).join("");
       const j = jpl[k];
       let check = "";
       if (j && j.lon != null) check = `<p class="check">Position confirmed against NASA JPL to within ${arcsec(j.lon)}.</p>`;
       else if (k === "North Node") check = `<p class="check">Calculated from the Moon's orbit, which is confirmed against NASA JPL.</p>`;
+      else if (k === "South Node") check = `<p class="check">Calculated, always exactly opposite the North Node.</p>`;
       else if (k === "Lilith") check = `<p class="check">Calculated from the Moon's orbit.</p>`;
-      else if (k === "Asc" || k === "MC") check = `<p class="check">Set by the birth time and place.</p>`;
-      const body = `${paras(text)}
+      else if (p.source === "jpl") check = `<p class="check">Position taken directly from NASA JPL Horizons.</p>`;
+      else if (KEY_NAME[k]) check = `<p class="check">Set by the birth time and place.</p>`;
+      const body = `${built(pParts(k), TG.planets[k])}
+        ${reading(paras(text))}
+        ${trads(TRAD2.planet[k])}
         <p class="meta">${meta}</p>
         <p class="xtra sid-part">In the sidereal zodiac this is ${p.sid}${signOf(p.lon - AY) !== si ? ", a different sign." : ", the same sign."}</p>
         <p class="xtra stars-part">The stars behind it were the constellation ${p.constellation}.</p>
         ${chips ? `<div class="chips">${chips}</div>` : ""}
         ${check}`;
       addItem(list, "p:" + k, head, body, () => { select(o.mesh); focusKeys([k], o.mesh.userData.info.title); info.innerHTML = html(o.mesh.userData.info); }, { cls: k === "North Node" ? "nn" : "" });
-    });
+    }
     list.addEventListener("click", e => { const b = e.target.closest("button[data-asp]"); if (b) toggleItem("a:" + b.dataset.asp, true); });
     document.getElementById("nPlanets").textContent = keys.length;
   }
@@ -1285,7 +1340,10 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
       mem = (mem || []).filter(k => pts[k]);
       const head = `<span class="nm">${GEO_ICON[kind] || ""}${kind}</span><span class="where">${mem.map(nm).join(" · ")}</span>`;
       const text = RD.patterns[String(i)] || `${desc}. ${mem.map(where).join("; ")}.`;
-      const body = `${paras(text)}<p class="meta">${SHAPE[kind] || ""}</p>`;
+      const body = `${built([[kind, KEYS.shape[kind] || ""]].concat(mem.map(k => pParts(k)[0])), TG.patterns[String(i)])}
+        ${reading(paras(text))}
+        ${trads(TRAD2.shape[kind])}
+        <p class="meta">${SHAPE[kind] || ""} In this chart: ${desc}.</p>`;
       addItem(list, "g:" + i, head, body, () => {
         geoShow(i);
         if (mem.length) { const c = mem.reduce((a, k) => a.add(pts[k].mesh.position), new THREE.Vector3()).multiplyScalar(1 / mem.length); flyTo(c.clone().add(new THREE.Vector3(0, 15, 13)), c); }
@@ -1311,10 +1369,40 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
       const o = asp[j];
       const head = `<span class="nm">${aico(o.type)}${gl(o.a)} ${nm(o.a)} ${o.type} ${gl(o.b)} ${nm(o.b)}</span><span></span>`;
       const text = RD.aspects[`${o.a}|${o.type}|${o.b}`] || `${where(o.a)}, ${o.type} ${where(o.b)}. ${ASPECT_P[o.type]}`;
-      const body = `${paras(text)}<p class="meta">${where(o.a)} · ${o.type} · ${where(o.b)}</p>`;
+      const body = `${built([pParts(o.a)[0], [o.type, KEYS.aspect[o.type]], pParts(o.b)[0]], TG.aspects[`${o.a}|${o.type}|${o.b}`])}
+        ${reading(paras(text))}
+        ${trads(TRAD2.aspect[o.type])}
+        <p class="meta">${where(o.a)} · ${o.type} · ${where(o.b)}</p>`;
       addItem(list, "a:" + j, head, body, () => aspShow(j), { two: true });
     });
     document.getElementById("nAsp").textContent = asp.length;
+  }
+
+  // houses: the reading for this person, then the background every house shares
+  function focusHouse(i) {
+    const c0 = DATA.cusps[i], c1 = DATA.cusps[(i + 1) % 12], mid = c0 + ((c1 - c0 + 360) % 360) / 2;
+    const keys = Object.keys(pts).filter(k => pts[k].p.house === i + 1);
+    focusKeys(keys, `${ordn(i + 1)} house`, mid);
+    [houseMesh[i], houseMesh[(i + 1) % 12]].forEach(m => { m.material.opacity = 1; });
+  }
+  {
+    const list = document.getElementById("listHouses");
+    const ANGLE = { 0: "the Ascendant", 3: "the base of the chart", 6: "the Descendant", 9: "the Midheaven" };
+    DATA.cusps.forEach((c, i) => {
+      const si = signOf(c), ruler = TRAD_RULER[si], modern = MODERN_RULER[si], inside = DATA.bodies.filter(b => b.house === i + 1).map(b => b.name);
+      // say exactly what is here: planets are the Sun through Pluto; the rest are named with what they are
+      const planets = inside.filter(k => PLANETS.includes(k)), others = inside.filter(k => !PLANETS.includes(k));
+      const otherText = others.map(k => `${nm(k)} (${KIND_OF(k)})`).join(", ");
+      const rp = k => { const p = pts[k].p; return `${k}, in ${SIGNS[signOf(p.lon)]}, ${ordn(p.house)} house`; };
+      const head = `<span class="nm">${ordn(i + 1)} house</span><span class="where">${planets.length ? planets.map(k => `${gl(k)} ${nm(k)}`).join(", ") : `<span class="none">No planets</span>`}${others.length ? ` · also ${others.map(k => `${gl(k)} ${nm(k)}`).join(", ")}` : ""}${planets.length ? "" : ` · ${SIGNS[si]} cusp`}</span>`;
+      const text = RD.houses[String(i + 1)] || [HOUSE_P[i], `It begins in ${SIGNS[si]}. ${SIGN_P[si]}`, `Its ruler is ${rp(ruler)}.`, inside.length ? `${inside.join(", ")} ${inside.length > 1 ? "sit" : "sits"} here.` : ""].join(" ");
+      const body = `<p class="here">${planets.length ? `Planets in this house: ${planets.map(nm).join(", ")}.` : "No planets in this house. It is read through its cusp sign and its ruler."}${others.length ? ` Also here: ${otherText}.` : ""}</p>
+        ${built([[`the ${ordn(i + 1)} house`, KEYS.house[i]], [`${SIGNS[si]} on the cusp`, KEYS.sign[si]], [`ruled by ${rp(ruler)}`, KEYS.planet[ruler]], ["planets inside", planets.length ? planets.map(nm).join(", ") : "none"]].concat(others.length ? [["also inside", otherText]] : []), TG.houses[String(i + 1)])}
+        ${reading(paras(text))}
+        ${trads(HOUSE_TRAD[i])}
+        <p class="meta">${ANGLE[i] ? ANGLE[i][0].toUpperCase() + ANGLE[i].slice(1) + " · begins" : "Begins"} at ${fmtLon(c)} · ruled by ${rp(ruler)}${modern ? ` · modern ruler ${rp(modern)}` : ""} · ${HOUSE_KIND[i % 3]} · natural sign ${SIGNS[i]}</p>`;
+      addItem(list, "h:" + i, head, body, () => focusHouse(i));
+    });
   }
 
   // signs: the procession, Aries to Pisces
@@ -1324,10 +1412,11 @@ const DRAGON_OUTLINE = "__DOUT__", DRAGON_STARS = "__DSTAR__", DRAGON_DUST = "__
       const st = STORY[i], el = ["Fire", "Earth", "Air", "Water"][i % 4], mode = ["cardinal", "fixed", "mutable"][i % 3];
       if (i % 3 === 0) { const A = ACTS[st.act], h = document.createElement("div"); h.className = "act"; h.innerHTML = `<div style="color:${A.col}"><span>Act ${A.n}</span>${st.act}</div><p>${A.sum}</p>`; list.appendChild(h); }
       const held = Object.keys(pts).filter(k => signOf(pts[k].p.lon) === i);
-      const head = `<span class="nm"><span class="zg">${ZG[i]}</span>${s}</span><span class="where">${held.length ? held.map(k => `${gl(k)} ${nm(k)}`).join(", ") : st.figure}</span>`;
-      const body = `<p class="lead">${st.line}</p>
-        ${RD.signs[s] ? paras(RD.signs[s]) : held.length ? "" : `<p>Nothing in ${s} in {{your}} chart.</p>`}
-        <div><span class="tag">Across the traditions</span>${st.trad}</div>
+      const head = `<span class="nm"><span class="zg">${ZG[i]}</span>${s}</span><span class="where">${held.length ? held.map(k => `${gl(k)} ${nm(k)}`).join(", ") : `<span class="none">No planets</span> · ${st.figure}`}</span>`;
+      const body = `<p class="here">${held.length ? `In ${s} in {{your}} chart: ${held.map(nm).join(", ")}.` : `Nothing in ${s} in {{your}} chart.`}</p>
+        ${built([[el, KEYS.element[el]], [mode[0].toUpperCase() + mode.slice(1), KEYS.mode[mode[0].toUpperCase() + mode.slice(1)]], [`ruled by ${TRAD_RULER[i]}${MODERN_RULER[i] ? ` (modern: ${MODERN_RULER[i]})` : ""}`, KEYS.planet[TRAD_RULER[i]]], ["the figure", st.figure]], KEYS.sign_together[i])}
+        ${reading(`<p class="lead">${st.line}</p>${RD.signs[s] ? paras(RD.signs[s]) : ""}`)}
+        ${trads(st.trad)}
         <p class="meta">${st.figure} · ${el} · ${mode} · ${st.season} · Act ${ACTS[st.act].n}, ${st.act}</p>
         <p class="xtra sid-part">Sidereal ${s} begins ${AY.toFixed(1)}° later, at ${fmtLon(i * 30 + AY)}, because the equinox has slowly drifted against the stars.</p>
         ${i === 11 ? `<p class="lead">${RETURN_LINE}</p>` : ""}`;

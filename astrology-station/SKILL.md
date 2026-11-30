@@ -1,6 +1,6 @@
 ---
 name: astrology-station
-description: The Astrology Station. Produces a client's Natal Crystal, the interactive 3D natal chart page with a NASA-checked chart, a written reading for every planet, aspect, pattern and sign, the four-act procession, and the starry dragon on the node axis. Then locks it with a password, publishes it to mushin.space/charts/<codename>/, and guides the client through it. Use when someone gives birth data for a chart, says "natal crystal", "make a chart for…", "publish the chart as <codename>", "update/rebuild a chart", or asks to walk or tour a client through their chart.
+description: The Astrology Station. Produces a client's Natal Crystal, the interactive 3D natal chart page with a NASA-checked chart, a written reading for every planet, house, aspect, pattern and sign, the four-act procession, and the starry dragon on the node axis. Then locks it with a password, publishes it to mushin.space/charts/<codename>/, and guides the client through it. Use when someone gives birth data for a chart, says "natal crystal", "make a chart for…", "publish the chart as <codename>", "update/rebuild a chart", or asks to walk or tour a client through their chart.
 ---
 
 # Astrology Station

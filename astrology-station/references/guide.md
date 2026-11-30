@@ -6,11 +6,12 @@ Use when Seonso or a client wants to be walked through a Natal Crystal in conver
 1. **The big picture.** The reading's intro, in two or three sentences. Point to the top card.
 2. **The three anchors.** Sun (who they are becoming), Moon (what they need), Ascendant (how they meet the world), each with its sign and house. These are the Planets drawers for Sun, Moon and Ascendant.
 3. **The chart ruler.** The ruler of the Ascendant's sign, and where it sits. Often the key to the whole chart.
-4. **The loudest links.** The two or three tightest aspects (top of the Aspects list), each as what it does in their life.
-5. **The shapes.** Each pattern in Geometry: what the shape means, then what it means for them. Opening it lights the shape in the sky.
-6. **The dragon.** The North Node (direction of growth, the dragon's head) and South Node (what already comes easily, the tail). The Dragon view shows it, and the stardust colors are their planets' light.
-7. **The procession.** Which acts and seasons hold their planets ("most of your chart lives in Summer"). Then the signs with placements, with Seonso's line and the traditions paragraph. The ouroboros walks it.
-8. **Close.** One sentence tying it back to the intro, and an invitation to ask about anything.
+4. **The houses that matter most.** The angular houses (1st, 4th, 7th, 10th) and any house holding several planets, from the Houses list.
+5. **The loudest links.** The two or three tightest aspects (top of the Aspects list), each as what it does in their life.
+6. **The shapes.** Each pattern in Geometry: what the shape means, then what it means for them. Opening it lights the shape in the sky.
+7. **The dragon.** The North Node (direction of growth, the dragon's head) and South Node (what already comes easily, the tail). The Dragon view shows it, and the stardust colors are their planets' light.
+8. **The procession.** Which acts and seasons hold their planets ("most of your chart lives in Summer"). Then the signs with placements, with Seonso's line and the traditions paragraph. The ouroboros walks it.
+9. **Close.** One sentence tying it back to the intro, and an invitation to ask about anything.
 
 ## Rules for the conversation
 - Same voice rules as the page (`voice.md`). No mechanics. Say "open Venus in Planets", not "click the drawer row".

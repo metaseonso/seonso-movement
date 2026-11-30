@@ -10,6 +10,7 @@ You are writing the interpretive text that appears in drawers on an interactive 
 - Uses tightness of the aspect naturally, only when it matters ("this is the tightest aspect in the chart, so it's one of the things people notice about him first", "it's a loose connection, so it shows up more in some seasons of life than others"). Never mention the word "orb" or degrees of orb.
 - Stays true to mainstream Western astrological tradition (planet, sign, house and aspect meanings as found in standard texts; traditional rulerships where useful, e.g. who rules the Ascendant is the chart ruler). Do not invent symbolism. Retrograde, dignity (domicile, exaltation, detriment, fall) can be woven in when present.
 - Is direct and confident in the way astrologers speak ("this gives him", "he tends to"), not hedged in every sentence. An occasional "often" or "tends to" is fine.
+- Is presented on the page under the label **"Example of how a read can be formed"**, so it is an example of how the placement can play out for this person, never a verdict. Write with confidence, but describe tendencies and ways it can show up rather than fixed facts about their life.
 
 ## Hard bans (the astrologer called this "Claude copy")
 
@@ -37,6 +38,7 @@ Aspect:
 - Aspects: 3 to 5 sentences.
 - Patterns: 4 to 6 sentences.
 - Signs (only signs that hold a planet or angle): 2 to 4 sentences on what it means that these placements gather in this sign for this person. Do not retell the sign's season or myth; the page already shows the astrologer's own procession text for each sign.
+- Houses: 3 to 5 sentences each, one per house 1 to 12 (see below).
 - intro: 3 to 5 sentences, the big picture of the chart (the main themes a reader should hold onto before opening anything).
 
 ## Output
@@ -46,17 +48,24 @@ Write a single JSON file (UTF-8, valid JSON, no comments) with exactly this shap
 ```json
 {
   "intro": "...",
-  "planets": { "Sun": "...", "Moon": "...", ..., "North Node": "...", "Lilith": "...", "Asc": "...", "MC": "..." },
+  "planets": { "Sun": "...", ..., "North Node": "...", "South Node": "...", "Lilith": "...", "Ceres": "...", "Pallas": "...", "Juno": "...", "Vesta": "...", "Eros": "...", "Asc": "...", "MC": "...", "DC": "...", "IC": "..." },
   "aspects": { "<key exactly as given in the input>": "...", ... },
   "patterns": { "<index as a string>": "...", ... },
-  "signs": { "Leo": "...", ... }
+  "signs": { "Leo": "...", ... },
+  "houses": { "1": "...", ..., "12": "..." },
+  "together": { "planets": {...}, "houses": {...}, "aspects": {...}, "patterns": {...} }
 }
 ```
 
-- `planets` must cover every name in `placements` except South Node (fold the South Node into the North Node paragraph), plus `Asc` (the Ascendant) and `MC` (the Midheaven).
+- `planets` must cover every name in `placements` (the South Node and the asteroids Ceres, Pallas, Juno, Vesta and Eros included), plus `Asc` (Ascendant), `MC` (Midheaven), `DC` (Descendant) and `IC` (Imum Coeli). Asteroids get 3 to 4 sentences; read them as modern astrology does (Ceres nurture, Pallas strategy and pattern, Juno committed partnership, Vesta devotion, Eros desire), with their sign and house.
 - `aspects` must cover every aspect key in the input, using the key string exactly.
 - `patterns` must cover every pattern index. Some patterns overlap (two Wedges on the same opposition, several T-squares sharing planets). Write each one so it stands on its own but doesn't repeat the other's wording; you can mention how it relates to the neighboring pattern.
 - `signs` covers each sign that holds at least one placement or angle.
+- `houses` covers all twelve houses, keyed "1" to "12", from the `houses` list in the input. For each: the sign on the cusp and how it colors that part of life; where the house's ruler sits (the traditional ruler; also the modern ruler when the input gives one) and what that connects; then the planets inside and what they do there. A house with no planets is carried by its cusp sign and ruler: say what they bring, without calling the house empty or weak. Keep it to this person's life, concretely. The page shows the house's traditional background separately, so don't retell its classical names.
 - Asc / MC / house cusps are computed from the recorded birth time; you don't need to caveat that.
 
 Before finishing, reread every entry against the hard bans and fix any violations. Then validate the JSON with `python3 -c "import json;json.load(open('<path>'))"` and check that every required key is present.
+
+## Together lines
+
+Every planet, point, house, aspect and pattern drawer opens with **How it's built**: its parts, each with a plain meaning (the page's KEYS table: planet, sign and house meanings; the aspect's meaning; the shape's meaning). Then a line labeled **Together** that you write: one sentence, 10 to 25 words, compounding exactly those parts into one meaning, so the reader sees how the meaning is built. It states the meaning, not the life story (the reading does that). Don't open with "Together". `reading_input.json` lists each item's parts under `parts` when the build provides them; otherwise build them as planet · sign · house, planet · aspect · planet, shape · member planets, house · cusp sign · ruler · planets inside.
